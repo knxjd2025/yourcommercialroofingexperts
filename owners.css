@@ -1,0 +1,99 @@
+.quick{background:var(--ink);color:white}
+.quick .wrap{display:grid;grid-template-columns:repeat(3,1fr);padding:23px 0}
+.quick a{gap:13px;padding:2px 10px;text-align:center}
+.quick a+a{border-left:1px solid #ffffff42}
+.quick svg,.quick a:hover{color:#ff9b62}
+.faq-group,.next-post,.research-note{padding:48px 0}
+.faq-group{scroll-margin-top:12px}
+.faq-group h2{margin-bottom:22px}
+.faq-line{display:grid;grid-template-columns:1fr 1fr auto;gap:38px;justify-items:start;padding:25px 0;border-top:1px solid var(--line)}
+.faq-line strong{font-size:21px;letter-spacing:-.5px;line-height:1.32}
+.faq-line svg{color:#b94412}
+.faq-line span,.research-note p{color:#395062;font-weight:450;line-height:1.6}
+.next-post{border-top:1px solid var(--line)}
+.next-post h2{margin:12px 0 22px;max-width:36ch}
+.next-post h2 a{font-weight:500}
+.research-note p{max-width:76ch;margin:15px 0}
+.post .label{margin-bottom:30px}
+.post p+p{margin-top:18px}
+.post .field-note{background:#f2f6f7;border-left:3px solid #65869b;padding:23px;margin:0 0 38px}
+.field-note p{margin:8px 0}
+.field-note a,.more a{display:block}
+.more{border-top:1px solid var(--line);padding:26px 0 0;margin:30px 0}
+.more a{color:#a43c0d;margin-top:14px}
+.contact .note,.contact .note a{font-size:15px}
+.contact p a{display:inline;text-decoration:underline}
+.contact p+p{margin-top:15px}
+.contact .btn{white-space:normal;text-align:center;height:auto;min-height:50px;padding:13px 18px}
+.calculator,.opinion-contact{max-width:1120px;padding:48px 0}
+.calculator p,.calculator li,.opinion-contact p{line-height:1.6;color:#395062;max-width:76ch;margin:12px 0}
+.opinion-contact{padding-top:0}
+.opinion-contact .contact{padding:38px;background:#fcf7ef;border-radius:16px}
+.opinion-contact .contact h2{margin-top:14px}
+.opinion-contact .btn{margin:14px 0}
+.instructions{display:flex;align-items:center;justify-content:space-between;gap:30px}
+.instructions .btn{flex:none}
+.calculator p.privacy{border-left:3px solid #37775b;max-width:none;background:#f0f7f3;padding:14px 18px;color:#245a43;margin:20px 0}
+.pair,.totals{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.proposal{padding:26px;border-radius:16px;margin:12px 0 0}
+.proposal legend{color:var(--ink);font-size:26px;padding:0 10px;letter-spacing:-.8px}
+.proposal h3{margin:25px 0 12px}
+.proposal label{display:grid;grid-template-columns:1fr 44%;align-items:center;gap:8px;font-size:15px;font-weight:600;margin:10px 0}
+.proposal input,.proposal select,.proposal textarea{color:var(--ink);font:inherit;font-weight:450;padding:10px;border-radius:6px;border:1px solid #9aabb7;width:100%;min-width:0;background:white}
+.proposal textarea{resize:vertical}
+.import{border-radius:8px;background:#f1f5f7;padding:14px;margin-bottom:18px}
+.import label{display:block;overflow:hidden}
+.import textarea,.import input{margin-top:6px}
+.import .extract,.import summary,.method summary{color:#194864}
+.import .extract{text-decoration:underline}
+.import p{font-size:14px;margin-bottom:0}
+.confirm{display:flex;align-items:flex-start;line-height:1.5;gap:12px;cursor:pointer;margin:18px 0}
+.confirm input{width:18px;height:18px;flex:none;margin:2px 0}
+.method{border-top:1px solid var(--line);margin-top:32px;padding-top:24px}
+#opinion{margin-top:36px;background:#f3f6f7;padding:34px;border-radius:15px;scroll-margin:20px}
+#opinion:focus{outline:none}
+#opinion h2{margin:12px 0 24px}
+.totals>div{padding:22px;background:white;border-radius:8px;color:#395062;overflow-wrap:anywhere}
+.totals strong{display:block;color:var(--ink);font-size:clamp(22px,2.5vw,36px);letter-spacing:-1px;margin:10px 0}
+#opinion .gap{font-weight:700;color:var(--ink);margin-top:22px}
+.issues h3{margin-top:24px}
+.issues ul{padding-left:20px}
+.calculator .btn{height:auto;min-height:48px;padding:10px 18px;white-space:normal}
+@media(max-width:920px){
+  .pair{gap:16px}
+  .proposal{padding:17px}
+  .proposal label{display:block}
+  .proposal select,.proposal input{margin-top:6px}
+  .instructions{display:block}
+}
+@media(max-width:700px){
+  .quick .wrap{grid-template-columns:1fr;padding:8px 0}
+  .quick a{justify-content:start;padding:13px 6px;font-size:15px}
+  .quick a+a{border-left:none;border-top:1px solid #ffffff42}
+  .pair,.totals{grid-template-columns:minmax(0,1fr)}
+  .faq-line{grid-template-columns:1fr 24px;gap:10px}
+  .faq-line svg{grid-row:1;grid-column:2}
+  .faq-line span{grid-column:1/-1}
+  .faq-group,.next-post,.research-note{padding:28px 0}
+  .opinion-contact .contact,#opinion{padding:20px}
+  .proposal{min-width:0}
+  .contact{overflow-wrap:anywhere}
+}
+@media print{
+  .quick,.method,.calculator button,.import,.contact,.instructions,.privacy,.calculator .actions,.next-post{display:none}
+  .calculator:has(#opinion:not([hidden])) form,body:has(#opinion:not([hidden])) .intro{display:none}
+  #opinion{padding:0}
+  .post section{break-inside:auto}
+  .post h2{break-after:avoid}
+}
+.intro h1{text-wrap:balance;max-width:30ch}
+.illustrated{position:relative;isolation:isolate;overflow:hidden}
+.illustrated>img{position:absolute;right:0;top:0;z-index:-1;width:40%;height:100%;object-fit:cover;object-position:center;mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.illustrated>img[src="quotes.webp"]{object-fit:contain;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse 62% 65%,#000 55%,transparent 97%)}
+.illustrated .wrap>*{max-width:min(54vw,805px)}
+.illustrated h1{font-size:clamp(36px,4vw,65px)}
+.illustrated p{max-width:min(53vw,60ch)}
+@media(max-width:810px),print{
+  .illustrated>img{display:none}
+  .illustrated .wrap>*{max-width:none}
+}
