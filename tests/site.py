@@ -15,7 +15,7 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         self.tags.append((tag, dict(attrs)))
         for k,v in attrs:
-            if k in ('href','src') and not v.startswith(('https://','#')):
+            if k in ('href','src') and not v.startswith(('https://','#','mailto:info@kynexpro.com?')):
                 assert (root/v.split('#')[0]).exists(), (path, v)
         if tag == 'img':
             assert 'alt' in dict(attrs)
@@ -36,3 +36,22 @@ for path in root.glob('*.html'):
 assert len(urls)==len(titles)==len(descriptions)==len(list(root.glob('*.html')))
 assert urls=={e.text for e in ElementTree.parse(root/'sitemap.xml').findall('.//{*}loc')}
 print(len(urls),'unique pages with matching metadata and local assets')
+
+# The FAQ hub links to every post without requiring JavaScript. Check the text
+# that ships to readers, apart from headings, citations and boilerplate.
+import re
+from html import unescape
+hub = (root / 'blog.html').read_text()
+post_paths = re.findall(r'<a class="faq-line" href="([^"]+)"', hub)
+assert len(post_paths) == len(set(post_paths)) == 20
+counts = []
+for name in post_paths:
+    html = (root/name).read_text()
+    assert '"@type":"BlogPosting"' in html
+    body = html.split('class="post">')[1].split('</article>')[0]
+    paragraphs = [unescape(text) for block in re.findall(r'<section>(.*?)</section>',body,re.S)
+                  for text in re.findall('<p>(.*?)</p>',block,re.S)]
+    count = len(' '.join(paragraphs).split())
+    assert 600 <= count <= 800, (name, count)
+    counts.append(count)
+print(len(counts), 'blog posts with', min(counts), 'to', max(counts), 'words')

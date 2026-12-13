@@ -16,9 +16,10 @@ let saved = JSON.parse(store('localStorage','saved')||'[]')
 const slug = $('article')?.dataset.slug
 if(slug){
   const save = $('#save')
+  const label = save.textContent
   function update(){
     const active=saved.includes(slug)
-    save.innerHTML=icon(active?'check':'bookmark')+(active?'Saved':'Save guide')
+    save.innerHTML=icon(active?'check':'bookmark')+(active?'Saved':label)
     save.setAttribute('aria-pressed',active)
   }
   update()
@@ -56,7 +57,7 @@ function render(){
     }
     input.oninput()
   }else{
-    panel.innerHTML+=cards(guides.filter(a=>saved.includes(a.id)))||'<p>Choose “Save guide” on a guide or walkthrough to keep it in this browser.</p><a class="btn" href="guides.html">Browse guides</a>'
+    panel.innerHTML+=cards(guides.filter(a=>saved.includes(a.id)))||'<p>Choose “Save guide” or “Save article” to keep it in this browser.</p><a class="btn" href="guides.html">Browse guides</a>'
   }
   if(!dialog.open) dialog.showModal()
   dialog.scrollTop=0

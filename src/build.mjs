@@ -1,23 +1,23 @@
+import {posts,createBlog} from './blog.mjs'
+import {quoteTool,contact} from './quote-tool.mjs'
 import {art,figure,worksheet} from './features.mjs'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {topics, articles, descriptions} from './guides.mjs'
 
 const base = process.env.SITE_URL || 'https://knxjd2025.github.io/yourcommercialroofingexperts/'
 if(!base.endsWith('/') || !base.startsWith('https://')) throw Error('Use an HTTPS site URL ending in /')
-const form = process.env.GHL_FORM_URL || ''
-if(form && !/^https:\/\/api\.leadconnectorhq\.com\/widget\/form\/[a-zA-Z0-9_-]+$/.test(form)) throw Error('Expected a hosted HighLevel form URL')
 const site='Your Commercial Roofing Experts'
-const write=(file,text)=>writeFileSync('public/'+file,text)
+const write=(file,text)=>writeFileSync('public/'+file,text.replace(/[ \t]+$/gm,''))
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 const icon=name=>`<svg aria-hidden="true"><use href="icons.svg#${name}"/></svg>`
 const link=(id,text)=>`<a href="${id}.html">${esc(text)}</a>`
-const directory='<a href="https://localcommercialroofing.org/">Search the contractor directory ↗</a>'
+const directory='<a href="https://localcommercialroofing.org/">Local Commercial Roofing ↗</a>'
 const nav=`<header><div class="wrap bar">
 <a class="brand" href="./"><img src="mark.svg" width="50" height="48" alt="">Your Commercial<br>Roofing Experts</a>
 <nav id="nav">
 <details><summary>Guides ${icon('chevron-down')}</summary><div class="dropdown" id="guides">
-${link('guides','All guides')}${topics.map(([id,name])=>link(id,name)).join('')}</div></details>
-${link('walkthroughs','Walkthroughs')}${link('property-types','Property types')}${link('find-a-contractor','Find a contractor')}
+${link('guides','All guides')}${link('walkthroughs','Walkthroughs')}${topics.map(([id,name])=>link(id,name)).join('')}</div></details>
+${link('blog','FAQ blog')}${link('compare-quotes','Compare quotes')}${link('find-a-contractor','Find a contractor')}
 </nav>
 <div class="tools"><a href="#search" aria-label="Search guides">${icon('search')}</a>
 <a class="saved" href="#saved" aria-label="Saved guides">${icon('bookmark')}<span>Saved</span></a>
@@ -25,7 +25,7 @@ ${link('walkthroughs','Walkthroughs')}${link('property-types','Property types')}
 </div></header>`
 const footer=`<footer><div class="wrap row"><strong>${site}</strong>${link('about','About & editorial policy')}${link('image-credits','Image credits')}${directory}<a href="https://theroofingmanual.com/">Homeowner guides ↗</a><a href="https://the-roofers-edge.com/">For roofers ↗</a></div></footer>
 <dialog aria-labelledby="title"><button id="close" aria-label="Close">${icon('x')}</button><div id="body"></div></dialog>`
-const help=`<section class="help"><div class="wrap row"><div><div class="label">Free contractor assistance</div><h2>Need a commercial roofer?</h2><p>${form?'Browse the directory or request an introduction. Allow up to 72 hours.':'Search the directory and learn how we screen contractors.'} We earn nothing from referrals.</p></div><a class="btn primary" href="find-a-contractor.html">See both options ${icon('arrow-right')}</a></div></section>`
+const help=`<section class="help"><div class="wrap row"><div><div class="label">Free contractor assistance</div><h2>Need a commercial roofer?</h2><p>Ask for a personal introduction or a second opinion. Allow up to 72 hours for a response. We earn nothing from referrals.</p></div><a class="btn primary" href="find-a-contractor.html">Get free help ${icon('arrow-right')}</a></div></section>`
 const urls=new Set()
 function page(id,title,description,content,type='WebPage',parent){
   const url=id==='index'?base:base+id+'.html'
@@ -33,7 +33,7 @@ function page(id,title,description,content,type='WebPage',parent){
   urls.add(url)
   const org={'@type':'Organization',name:site,url:base}
   const schema={'@context':'https://schema.org','@graph':[
-    {'@type':type,name:title,headline:title,description,url,inLanguage:'en-US',publisher:org,...(type==='Article'?{author:org,image:base+(art[id]?.[0]||'roof.webp')}:{})},
+    {'@type':type,name:title,headline:title,description,url,inLanguage:'en-US',publisher:org,...(type==='BlogPosting'?{datePublished:'2026-12-13',mainEntityOfPage:url}:{}),...(['Article','BlogPosting'].includes(type)?{author:org,image:base+(art[id]?.[0]||'roof.webp')}:{})},
     {'@type':'BreadcrumbList',itemListElement:[['Home',base],...(parent?[[parent[1],base+parent[0]+'.html']]:[]),...(id==='index'?[]:[[title,url]])].map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
   ]}
   write(id+'.html',`<!doctype html>
@@ -44,25 +44,30 @@ function page(id,title,description,content,type='WebPage',parent){
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:type" content="${type==='Article'?'article':'website'}">
+<meta property="og:type" content="${['Article','BlogPosting'].includes(type)?'article':'website'}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${base}${art[id]?.[0]||'roof.webp'}">
 <meta property="og:description" content="${esc(description)}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="owners.css">
 <script defer src="search-index.js"></script><script defer src="app.js"></script>
 </head>
 <body><a class="skip" href="#main">Skip to content</a>${nav}
-<main id="main">${content}${id==='find-a-contractor'?'':help}</main>${footer}
+<main id="main">${content}${['find-a-contractor','compare-quotes'].includes(id)?'':help}</main>${footer}
 </body></html>\n`)
 }
 const cards=list=>`<div class="grid">${list.map(([id,t,title,walk])=>`<a class="item" href="${id}.html"><small>${esc(topics[t][1])} · ${walk?'Walkthrough':'Guide'}</small>${esc(title)}${icon('arrow-right')}</a>`).join('')}</div>`
-const heading=(title,intro,category)=>`<div class="intro"><div class="wrap"><div class="crumb"><a href="./">Home</a> / ${category?link(...category):link('guides','Guide library')}</div><h1>${esc(title)}</h1><p>${esc(intro)}</p></div></div>`
+const heading=(title,intro,category,illustration)=>`<div class="intro${illustration?' illustrated':''}"><div class="wrap"><div class="crumb"><a href="./">Home</a> / ${category?link(...category):link('guides','Guide library')}</div><h1>${esc(title)}</h1><p>${esc(intro)}</p></div>${illustration?`<img src="${illustration}.webp" alt="">`:''}</div>`
+createBlog({page,heading,link,esc,articles,icon})
+const compareTitle='Compare commercial roofing quotes'
+const comparison='Compare two commercial roofing bids for free. Check prices, spot missing work and see what to ask before signing. No signup or referral fee.'
+page('compare-quotes',compareTitle,comparison,heading(compareTitle,comparison,null,'quotes')+quoteTool+'<div class="wrap opinion-contact">'+contact(true)+'</div>')
 const group=t=>articles.filter(a=>a[1]===t)
 const section=(name,list)=>`<section class="wrap block"><h2>${name}</h2>${cards(list)}</section>`
 const hero=readFileSync('src/hero.html','utf8').replace('<i data-icon="arrow-right"></i>',icon('arrow-right'))
 page('index','Commercial roofing guides for property owners and managers','Free commercial roofing guides for U.S. owners and managers. Plan maintenance, compare roof systems and bids, and get help finding a commercial roofer.',hero+`
+<div class="quick"><div class="wrap"><a href="commercial-roofers-near-me.html">${icon('search')} How to choose a roofer</a><a href="compare-quotes.html">${icon('calculator')} Compare two quotes</a><a href="blog.html">${icon('book-open')} 20 owner questions</a></div></div>
 <section class="wrap topics"><div class="row"><h2>Explore by topic</h2><a href="guides.html">View all guides ${icon('arrow-right')}</a></div>
 <div id="topics">${topics.slice(0,6).map(([id,name,symbol])=>`<a class="tile" href="${id}.html">${icon(symbol)}${esc(name)}</a>`).join('')}</div></section>
 <div class="library">${section('Start with a roofing decision',articles.slice(0,3))}</div>
@@ -98,24 +103,21 @@ for(const [slug,t,title,walk,parts,intro] of articles){
  <div class="wrap reading"><article data-slug="${slug}">
  ${art[slug]?figure(slug):""}
  ${parts.map(([name,text],i)=>`<section><h2>${walk?`<label><input type="checkbox" data-step="${i}"> ${i+1}. ${esc(name)}</label>`:esc(name)}</h2><p>${esc(text)}</p></section>`).join('')}
- ${slug==='compare-bids'?worksheet:''}
+ ${slug==='compare-bids'?'<p><a href="compare-quotes.html">Compare two quotes and flag missing work →</a></p>'+worksheet:''}
+ ${posts.some(p=>p.related.includes(slug))?`<div class="more"><h3>From the FAQ blog</h3>${posts.filter(p=>p.related.includes(slug)).slice(0,3).map(p=>link(p.id,p.title)).join('')}</div>`:''}
  ${ref?`<p>Further reading · <a href="${ref[0]}">${ref[1]} ↗</a></p>`:''}
  <p class="note">For general education. Have qualified professionals assess site conditions, verify local requirements and perform all rooftop work.</p>
  </article><aside><div class="label">Guide tools</div><button class="btn" id="save">Save guide</button><button class="btn" id="print">${icon('printer')}Print ${walk?'checklist':'guide'}</button>${slug==='verify-commercial-roofer'?link('roofing-rfp','Prepare a bid request →'):link('verify-commercial-roofer','Check a contractor’s credentials →')}${link('find-a-contractor','Find a contractor →')}</aside></div>
  <div class="library">${section('Related guides',related)}</div>`,'Article',topics[t])
 }
-write('search-index.js','const guides = '+JSON.stringify(articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})))+';\n')
+write('search-index.js','const guides = '+JSON.stringify(articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})).concat(posts.map(p=>({id:p.id,title:p.title,topic:'FAQ · '+p.category,text:p.summary+' '+p.sections.flat().join(' ')})),[{id:'compare-quotes',title:compareTitle,topic:'Free tool',text:comparison+' second opinion estimates contractor price comparison'},{id:'find-a-contractor',title:'Find a local commercial roofer',topic:'Free assistance',text:'commercial roofing contractors near me introduction second opinion request'}]))+';\n')
 const contractorTitle='Find a commercial roofing contractor'
-const contractorIntro='Choose a personal introduction or search the directory yourself. Both options are free. We receive no commissions, referral payments or other profit from connecting you.'
-page('find-a-contractor',contractorTitle,contractorIntro,heading(contractorTitle,contractorIntro)+`
-<div class="wrap options">
-<section><div class="label">Allow up to 72 hours</div><h2>Get a personal introduction</h2>
-<p>Tell us where your commercial property is and what you need. We look for a contractor who serves your area and meets the applicable requirements in your state. When we find a match, we prefer to introduce you directly by email.</p>
-${form?`<a class="btn primary" href="${form}">Request a free introduction ${icon('arrow-up-right')}</a><p class="note">Our request form opens on HighLevel. We use your details to respond and, with your permission, introduce you to a matching contractor.</p>`:'<p class="notice"><strong>Personal requests are temporarily unavailable.</strong> Please use the directory while we set up our inbox.</p>'}
-</section>
-<section><div class="label">Search now</div><h2>Choose your own roofer</h2><p>Visit Local Commercial Roofing to look for companies in your area. You decide whom to contact. Check the contractor’s credentials for your specific project before signing.</p>
-${directory.replace('<a ','<a class="btn" ')}</section></div>
-<div class="wrap prose"><h2>How introductions work</h2>
+const contractorIntro='Need a commercial roofer near your building? We offer free introductions and help arranging a second opinion. We receive no commissions or referral fees.'
+page('find-a-contractor',contractorTitle,contractorIntro,heading(contractorTitle,contractorIntro,null,'roof')+`
+<div class="wrap options">${contact()}${contact(true)}</div>
+<div class="wrap prose"><h2>Prefer to search yourself?</h2>
+<p>Start with ${link('commercial-roofers-near-me','how to find a qualified local roofer')}. For more resources, visit ${directory}. That sister site discloses compensation for qualified assessment introductions in its <a href="https://localcommercialroofing.org/about/">funding policy</a>. This site receives no referral payment. We never forward quote details to that service.</p>
+<h2>How introductions work</h2>
 <h3>What information will I need?</h3><p>Have your city, state, ZIP code, building type and a short description of the work ready. Wait to share access codes, tenant information or sensitive building records.</p>
 <h3>How do you choose a contractor?</h3><p>We only introduce companies that serve the project area and meet applicable state requirements for the work. Requirements vary by location and scope. If we cannot verify a suitable match, we won’t make an introduction. You choose who to hire.</p>
 <h3>Does an introduction guarantee the work?</h3><p>No. Review references, insurance, local requirements and warranty eligibility before you sign. Use our ${link('verify-commercial-roofer','contractor screening checklist')} and ${link('compare-bids','bid comparison walkthrough')}.</p>
@@ -123,11 +125,12 @@ ${directory.replace('<a ','<a class="btn" ')}</section></div>
 page('about','About Your Commercial Roofing Experts','Our purpose, editorial approach and free contractor introduction policy for commercial property owners and facilities teams nationwide.',heading('About our guides','Our purpose is to help commercial property owners and managers across the United States make informed roofing decisions.')+`
 <div class="wrap prose"><h2>Education for every kind of commercial property</h2><p>Our free guides cover everything from a single storefront to a national portfolio. We write for the person responsible for the building. Our checklists focus on records, questions, safety and project decisions. Leave roof access, testing, design and repairs to qualified professionals.</p>
 <h2>How to use our guidance</h2><p>National guidance has limits. Check the rules adopted at the project address, the written warranty and the site-specific assessment. We link to relevant government resources where available. Budget examples are illustrative and prices depend on local bids.</p>
-<h2>Free introductions</h2><p>We do not earn money from introductions. You can ${link('find-a-contractor','find a contractor')} independently or ask for a personal connection when intake is open.</p>
-<h2>Your privacy</h2><p>Search runs in your browser. Saved guides stay in browser storage and checklist answers stay in this tab. Clear site data to remove them. Our hosting provider may log visits. External services have their own privacy policies.</p></div>`,'AboutPage')
-page('image-credits','Roof photography and illustration credits','Sources and reuse terms for our commercial roofing photography, drone scans and AI illustrations.',heading('Image credits','The homepage roof drawing and rainy skyline are AI illustrations. The aerial photos are real USDA imagery. Drone reconstructions combine photographs into a 3D view.')+`
+<h2>Free introductions</h2><p>We do not earn money from introductions. You can ${link('find-a-contractor','find a contractor')} independently or ask for a personal connection by email.</p>
+<p>We use the same comparison rules for each proposal. Companies cannot pay for a ranking. If another roofer may bid on the work, ask about that interest before accepting their advice. For an evaluation separate from the sale, consider hiring an independent consultant who will not bid.</p>
+<h2>Your privacy</h2><p>Quotes are processed in your browser. The comparison does not upload files. Selecting an email link opens a draft to info@kynexpro.com. If you send a request, we use the details to respond and ask before sharing them with a potential match. Omit sensitive tenant records and access codes.</p><p>Search runs in your browser. Saved guides stay in browser storage and checklist answers stay in this tab. Clear site data to remove them. Our hosting provider may log visits. External services have their own privacy policies.</p></div>`,'AboutPage')
+page('image-credits','Roof photography and illustration credits','Sources and reuse terms for our commercial roofing photography, drone scans and AI illustrations.',heading('Image credits','The drawings of the roof, rainy skyline and two quotes are AI illustrations. The aerial photos are real USDA imagery. Drone reconstructions combine photographs into a 3D view.')+`
 <div class="wrap prose"><p>Homepage thumbnails use cropped views. The photographs below show the full frames. The <a href="https://github.com/Matt1Up/drone-building-scans-dataset">Drone Building Scans dataset</a> is by Matthew Guertin, 2026. No source endorses this site.</p>
-${Object.keys(art).map(id=>`<h2>${link(id,articles.find(a=>a[0]===id)[2])}</h2>${figure(id)}`).join('')}</div>`)
+${Object.keys(art).map(id=>`<h2>${link(id,articles.find(a=>a[0]===id)?.[2]||compareTitle)}</h2>${figure(id)}`).join('')}</div>`)
 write('sitemap.xml' ,'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+Array.from(urls,url=>`<url><loc>${url}</loc></url>`).join('\n')+'\n</urlset>\n')
 write('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n')
-console.log(articles.length,'guides,',urls.size,'pages')
+console.log(articles.length,'guides,',posts.length,'posts,',urls.size,'pages')

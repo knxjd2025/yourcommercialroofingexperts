@@ -42,7 +42,7 @@ with sync_playwright() as pw:
         page.wait_for_selector('article')
         page.click('aside a[href="find-a-contractor.html"]')
         page.wait_for_selector('.options')
-        assert page.locator('.options a[href="https://localcommercialroofing.org/"]').count()==1
+        assert page.locator('.prose a[href="https://localcommercialroofing.org/"]').count()==1
         assert '72 hours' in page.locator('.options').inner_text().lower()
         check_layout()
         print(width, 'ok')
@@ -59,3 +59,21 @@ with sync_playwright() as pw:
     first.locator('input').first.fill('-1')
     assert first.locator('output').inner_text()=='Incomplete'
     assert not errors, errors
+    page.goto(base+'blog.html')
+    assert page.locator('.faq-line').count()==20
+    page.locator('.faq-line').first.click()
+    page.wait_for_selector('article.post')
+    page.click('#save')
+    page.click('.saved')
+    page.wait_for_selector('#body .item')
+    assert page.locator('#body .item').count()==2
+    page.keyboard.press('Escape')
+    page.click('[href="#search"]')
+    page.fill('[type=search]', 'commercial roofers near me')
+    page.wait_for_selector('#results [href="commercial-roofers-near-me.html"]')
+    page.keyboard.press('Escape')
+    page.goto(base+'find-a-contractor.html')
+    for panel in ('introduction','second-opinion'):
+        assert page.locator('#'+panel+' a[href^="mailto:info@kynexpro.com?"]').count()==1
+    assert not errors,errors
+    print('Blog, search, saving and request links passed')

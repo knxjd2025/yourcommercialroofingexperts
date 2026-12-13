@@ -8,6 +8,7 @@ const drone=(id,alt,lesson)=>[
 ]
 const ai='AI illustration · Generated for this site with OpenAI ImageGen. Illustrative only.'
 export const art={
+  'compare-quotes':['quotes.webp','Illustration of two proposals, a pencil and a calculator','Compare the work each price buys on the same roof sections.',ai],
   'warehouse-roofs':usda(432,'A large pale industrial roof with multiple wings and trailers around its loading yard','Mark each wing and its loading lanes on a site plan before scheduling deliveries.'),
   'office-roofs':usda(422,'Low-slope roofs of different sizes on a dense urban street grid','For a downtown project, mark the approach streets and adjacent buildings before planning crane access.'),
   portfolio:usda(431,'A cluster of low-slope roofs around shared parking areas','Give each building a unique identifier so a repair invoice can be matched to the correct roof.'),
