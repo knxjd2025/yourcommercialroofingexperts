@@ -28,3 +28,7 @@ We chose questions where a fuller answer can change the decision. The sequence f
 | Approve work | Repair or replace, coat or recover, system experience, occupied schedules, separate warranties | Contractors address these decisions repeatedly. Actual bid requests illustrate constraints on equipment, access and warranties. |
 
 Each post has original owner guidance. Named examples link to the relevant notice and describe only that buyer’s request. No company in the research was scored or recommended. Dollar examples illustrate calculations, not typical local pricing.
+
+## Ongoing measurement
+
+The [nationwide plan](seo-plan.md) connects [24 target phrases](keywords.csv) to the [city selection](cities.md), the [seasonal planning method](climate.md) and [weekly position reports](keywords.md). Separate source evidence from site-specific measurements when interpreting results.

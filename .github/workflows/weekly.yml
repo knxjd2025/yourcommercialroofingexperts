@@ -2,7 +2,7 @@ name: Weekly owner resources and search audit
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/weekly.yml', 'scripts/weekly.sh']
+    paths: ['.github/workflows/weekly.yml', 'scripts/weekly.sh', 'scripts/audit.py']
   schedule:
     - cron: '23 13 * * 1'
   workflow_dispatch:

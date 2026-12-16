@@ -20,11 +20,14 @@ BASE = "https://knxjd2025.github.io/yourcommercialroofingexperts/"
 # An explicit host list prevents links in downloaded HTML from directing the
 # audit to private services. The two dialog routes are handled by app.js.
 SOURCES = {"www.energy.gov", "www.epa.gov", "www.osha.gov", "www.ready.gov",
-           "www.sba.gov", "www.weather.gov", "www.usa.gov", "sam.gov", "www.ncei.noaa.gov"}
+           "www.sba.gov", "www.weather.gov", "www.usa.gov", "sam.gov", "www.ncei.noaa.gov",
+           "localcommercialroofing.org", "www.localcommercialroofing.org",
+           "theroofingmanual.com", "www.theroofingmanual.com",
+           "the-roofers-edge.com", "www.the-roofers-edge.com"}
 ON_DEMAND = ("search-index.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs")
 DIALOGS = {"search", "saved"}
 MAX_REQUESTS = 620  # City and state pages, guides and shared assets.
-MAX_EXTERNAL = 25
+MAX_EXTERNAL = 40
 MAX_SIZE = 6 * 1024 * 1024
 
 
@@ -84,21 +87,29 @@ class Page(HTMLParser):
             self.capture = None
 
 
-def fetch(url, external=False):
+def fetch(url, external=False, redirects=0):
     # URLs come only from the local file manifest or from the source allowlist.
     time.sleep(0.25)
-    req = Request(url, method="HEAD" if external else "GET",
+    req = Request(url, method="GET",
                   headers={"User-Agent": "RoofGuideLinkAudit/1.0"})
     try:
         with build_opener(NoRedirect()).open(req, timeout=8) as response:
             if response.status != 200:
                 raise ValueError(f"HTTP {response.status}")
-            data = response.read(MAX_SIZE + 1)
+            # A number of public agencies do not implement HEAD consistently.
+            data = response.read(512 if external else MAX_SIZE + 1)
+            if external and not data:
+                raise ValueError("empty response")
             if len(data) > MAX_SIZE:
                 raise ValueError("response over size limit")
             headers = ",".join(response.headers.get_all("X-Robots-Tag", []))
             return data, headers, response.headers.get_content_type()
     except HTTPError as exc:
+        if external and redirects < 3 and exc.code in (301, 302, 303, 307, 308):
+            target = urlsplit(urljoin(url, exc.headers.get("Location", "")))
+            if target.scheme == "https" and target.netloc in SOURCES and not target.query:
+                exc.close()
+                return fetch(target._replace(fragment="").geturl(), True, redirects+1)
         raise ValueError(f"HTTP {exc.code}") from exc
     except (OSError, URLError) as exc:
         raise ValueError("connection unavailable") from exc
@@ -314,7 +325,7 @@ class Audit:
                 try:
                     fetch(url, external=True)
                 except ValueError as exc:
-                    self.warnings[f"External HEAD unconfirmed ({exc})"].add(url)
+                    self.warnings[f"External source unconfirmed ({exc})"].add(url)
 
     def report(self):
         print("# Commercial roofing SEO audit\n")
@@ -327,7 +338,7 @@ class Audit:
         print(f"- {len(self.seen['title'])} unique titles and {len(self.seen['description'])} unique descriptions.")
         print("- Checks use project robots.txt only. Host-wide rules and JavaScript dialogs are outside scope.")
         if self.live:
-            print(f"- {self.requests} project requests, {self.checked}/{len(self.external)} eligible external HEAD checks.")
+            print(f"- {self.requests} project requests, {self.checked}/{len(self.external)} eligible external link checks.")
         for heading, issues in (("Errors", self.errors), ("Warnings", self.warnings)):
             print(f"\n## {heading} ({sum(map(len,issues.values()))})\n")
             for reason, affected in sorted(issues.items()):

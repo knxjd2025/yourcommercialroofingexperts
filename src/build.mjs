@@ -107,7 +107,7 @@ topics.forEach(([id,name],t)=>{
 const references={
   'verify-commercial-roofer':['https://www.usa.gov/state-governments','Find your state government'],
   'roofing-rfp':['https://www.sba.gov/business-guide/launch-your-business/apply-licenses-permits','SBA guide to state and local licensing'],
-  'cool-roofs':['https://www.energy.gov/energysaver/cool-roofs','U.S. Department of Energy guide to cool roofs'],
+  'cool-roofs':['https://www.epa.gov/heatislands/using-cool-roofs-reduce-heat-islands','EPA guide to cool roofs and heat islands'],
   'wind-and-hurricanes':['https://www.ready.gov/hurricanes','Ready.gov hurricane planning'],
   'snow-and-ice':['https://www.ready.gov/winter-weather','Ready.gov winter weather guidance'],
   'hail':['https://www.weather.gov/safety/thunderstorm','National Weather Service storm safety'],

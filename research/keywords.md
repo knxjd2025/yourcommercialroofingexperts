@@ -9,3 +9,9 @@ For a measured report run `python3 scripts/rankings.py --input observations.csv`
 Use a positive integer for a measured position or `unranked` for a completed check without a listing through the measured depth. Leave unchecked values blank. The latest nonblank observation wins. Conflicting values for the same target and date are rejected. The default report date is today, with observations older than 30 days classified as stale. Set `--as-of YYYY-MM-DD`, `--max-age-days N` or `--output directory` to override defaults. Exclude future observations.
 
 Coverage counts current numeric and explicitly unranked observations. A city meets the goal with 20 distinct current top-three phrases. Five or more confirmed misses put it below goal. Other incomplete cases remain unknown. For verification run `python3 tests/rankings.py` using temporary data.
+
+## Weekly prioritization
+
+The report also writes `editorial-priorities.csv` and `priorities.json`. Only measured, current organic positions 4–10 enter the queue. Group by intended landing page and count distinct cities before using best position and observation count to break ties. The first eligible page with an unused example receives the next release. A ranking observation applies to the site, so verify which URL appeared before making broader edits.
+
+The scheduled job can import a direct HTTPS CSV export via the optional `RANK_FEED_URL` secret. See [setup and public reporting limits](../README.md). It has no built-in rank provider. A missing feed leaves the baseline unknown and a malformed feed reports a failure. Keep the same geography, engine, device, language and depth across repeat runs. Rebaseline after a host change.

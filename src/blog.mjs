@@ -13,10 +13,10 @@ export const posts=sections.flatMap(([id,category,items])=>items.map(a=>({...a,c
 const resources={
   'roof-license-insurance':['U.S. Small Business Administration · State and local permits','https://www.sba.gov/business-guide/launch-your-business/apply-licenses-permits'],
   'emergency-commercial-roof-repair':['OSHA · Flood response and recovery hazards','https://www.osha.gov/flood/response'],
-  'commercial-roof-leak-detection':['EPA · Moisture control in building design, construction and maintenance','https://www.epa.gov/indoor-air-quality-iaq/moisture-control-guidance-building-design-construction-and-maintenance'],
+  'commercial-roof-leak-detection':['EPA · Moisture Control Guidance for Building Design, Construction and Maintenance (PDF)','https://www.epa.gov/sites/default/files/2014-08/documents/moisture-control.pdf'],
   'commercial-roof-inspection-report':['OSHA · Fall protection','https://www.osha.gov/fall-protection'],
   'storm-damage-roofer':['Ready.gov · Severe storm safety','https://www.ready.gov/thunderstorms-lightning'],
-  'commercial-roof-coating':['U.S. Department of Energy · Cool roof choices','https://www.energy.gov/energysaver/cool-roofs']
+  'commercial-roof-coating':['EPA · Using cool roofs to reduce heat islands','https://www.epa.gov/heatislands/using-cool-roofs-reduce-heat-islands']
 }
 export function createBlog({page,heading,link,esc,articles,icon}){
   const parent=['blog','Owner FAQ blog']
