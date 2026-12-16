@@ -3,16 +3,28 @@ const icon = name => `<svg aria-hidden="true"><use href="icons.svg#${name}"/></s
 const panel = $('#body')
 const dialog = $('dialog')
 const fallback = new Map()
+// GitHub Pages shares one storage origin across projects. Only write to our keys.
+const storagePrefix = 'yourcommercialroofingexperts:'
 function store(type,key,value){
+  const scoped=storagePrefix+key
+  if(value===undefined && fallback.has(scoped))return fallback.get(scoped)
   try {
-    if(value===undefined) return window[type].getItem(key)
-    window[type].setItem(key,value)
+    if(value===undefined) return window[type].getItem(scoped) ?? window[type].getItem(key)
+    window[type].setItem(scoped,value)
+    fallback.delete(scoped)
   } catch {
-    if(value===undefined) return fallback.get(key)
-    fallback.set(key,value)
+    if(value!==undefined) fallback.set(scoped,value)
   }
 }
-let saved = JSON.parse(store('localStorage','saved')||'[]')
+function savedGuides(){
+  try {
+    const ids=JSON.parse(store('localStorage','saved'))
+    return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&/^[a-z0-9-]+$/.test(id)):[]
+  } catch {
+    return []
+  }
+}
+let saved = savedGuides()
 const slug = $('article')?.dataset.slug
 if(slug){
   const save = $('#save')
@@ -24,6 +36,7 @@ if(slug){
   }
   update()
   save.onclick=()=>{
+    saved=savedGuides()
     saved=saved.includes(slug)?saved.filter(id=>id!==slug):[...saved,slug]
     store('localStorage','saved',JSON.stringify(saved))
     update()
@@ -31,32 +44,62 @@ if(slug){
   $('#print').onclick=()=>window.print()
   document.querySelectorAll('[data-step]').forEach(box=>{
     const key=slug+box.dataset.step
-    box.checked=!!store('sessionStorage',key)
+    box.checked=store('sessionStorage',key)==='1'
     box.onchange=()=>store('sessionStorage',key,box.checked?'1':'')
   })
 }
 function cards(list){
   return list.map(({id,title,topic})=>`<a class="item" href="${id}.html"><small>${topic}</small>${title}</a>`).join('')
 }
-function render(){
+let searchReady
+function loadIndex(){
+  if(!searchReady){
+    searchReady=new Promise((resolve,reject)=>{
+      const script=document.createElement('script')
+      script.src='search-index.js'
+      script.onload=()=>resolve(window.roofSearch)
+      script.onerror=()=>{ searchReady=null; reject(new Error('Search unavailable')) }
+      document.head.append(script)
+    })
+  }
+  return searchReady
+}
+let navigation=0
+async function render(){
+  const token=++navigation
   const id=location.hash.slice(1)
   const legacy={all:'guides', ...Object.fromEntries(['walkthroughs','about','systems','leaks','maintenance','inspections','costs','warranties'].map(x=>[x,x]))}
-  if(guides.some(a=>a.id===id)||Object.hasOwn(legacy,id)){
+  const oldLink=location.pathname.endsWith('/')||location.pathname.endsWith('index.html')
+  const known=Object.hasOwn(legacy,id)
+  if(!['search','saved'].includes(id)&&(!oldLink||!id||id==='main')){dialog.close();return}
+  let guides
+  try{
+    guides=await loadIndex()
+  }catch{
+    if(token!==navigation)return
+    panel.innerHTML='<h2 id="title">Search unavailable</h2><a href="guides.html">Browse guides</a>'
+    if(!dialog.open)dialog.showModal()
+    return
+  }
+  if(token!==navigation)return
+  if(known||guides.some(a=>a.id===id)){
     location.replace((legacy[id]||id)+'.html')
     return
   }
   if(!['search','saved'].includes(id)){dialog.close();return}
   panel.innerHTML=`<h2 id="title">${id==='saved'?'Saved guides':'Search guides'}</h2>`
   if(id==='search'){
-    panel.innerHTML+='<input type="search" autofocus aria-label="Search guides" placeholder="Try hail, warehouse or TPO"><div id="results" aria-live="polite"></div>'
+    panel.innerHTML+='<input type="search" autofocus aria-label="Search guides" placeholder="Try hail, warehouse or TPO"><span class="visually-hidden" role="status"></span><div id="results"></div>'
     const input=$('#body input')
     input.oninput=()=>{
       const words=input.value.trim().toLowerCase().split(/\s+/)
       const matches=guides.filter(a=>words.every(w=>[a.title,a.topic,a.text].join(' ').toLowerCase().includes(w)))
+      panel.querySelector('[role=status]').textContent=matches.length+' '+(matches.length===1?'result':'results')
       $('#results').innerHTML=cards(matches)||'<p>No guides found. Try another term.</p>'
     }
     input.oninput()
   }else{
+    saved=savedGuides()
     panel.innerHTML+=cards(guides.filter(a=>saved.includes(a.id)))||'<p>Choose “Save guide” or “Save article” to keep it in this browser.</p><a class="btn" href="guides.html">Browse guides</a>'
   }
   if(!dialog.open) dialog.showModal()
@@ -72,13 +115,36 @@ $('#close').onclick=closePanel
 dialog.oncancel=closePanel
 dialog.onclick=e=>{if(e.target===dialog)closePanel()}
 const nav=$('nav')
-$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',nav.classList.toggle('open'))
-document.addEventListener('click',e=>{
-  document.querySelectorAll('details').forEach(d=>{if(!d.contains(e.target)||e.target.closest('a'))d.open=false})
-  if(!e.target.closest('#menu,summary')){
-    nav.classList.remove('open')
-    $('#menu').setAttribute('aria-expanded','false')
+const menu=$('#menu')
+const guideMenu=nav.querySelector('details')
+const firstItem=guideMenu.querySelector('summary')
+function closeNavigation(){
+  guideMenu.open=false
+  nav.classList.remove('open')
+  menu.setAttribute('aria-expanded','false')
+}
+menu.onclick=()=>{
+  if(nav.classList.contains('open'))return closeNavigation()
+  nav.classList.add('open')
+  menu.setAttribute('aria-expanded','true')
+  firstItem.focus()
+}
+nav.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && guideMenu.open){
+    guideMenu.open=false
+    firstItem.focus()
+  }else if(event.key==='Escape' && nav.classList.contains('open')){
+    closeNavigation()
+    menu.focus()
   }
+})
+document.addEventListener('focusin',event=>{
+  if(!guideMenu.contains(event.target))guideMenu.open=false
+  if(!nav.contains(event.target)&&event.target!==menu)closeNavigation()
+})
+matchMedia('(max-width:1150px)').addEventListener('change',closeNavigation)
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#menu,nav summary'))closeNavigation()
 })
 window.onhashchange=render
 render()

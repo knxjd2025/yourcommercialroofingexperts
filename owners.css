@@ -97,3 +97,39 @@
   .illustrated>img{display:none}
   .illustrated .wrap>*{max-width:none}
 }
+.city-pick,.local-note,.station-list{padding:40px 0}
+.lookup{margin:24px 0}
+.lookup label,.lookup span{display:block}
+.lookup input{max-width:600px;display:block;margin:9px 0}
+#locations summary,.station summary{color:#974017}
+#locations ul{padding:0;list-style:none;columns:4 210px;line-height:2}
+#locations li{break-inside:avoid}
+.planner-links{display:flex;flex-wrap:wrap;gap:12px}
+.planner-links a{border:1px solid #acbdc5;padding:12px 16px;border-radius:6px}
+.local-note p,.station p{color:#395062;max-width:74ch;line-height:1.7;margin:14px 0}
+.local-note p a{display:inline;text-decoration:underline}
+.station-list h2{margin:24px 0 16px}
+.station{padding:22px 8px;border-top:1px solid var(--line);scroll-margin-top:30px}
+.station h3{font-size:23px;letter-spacing:-.04em}
+.station:target{background:#fff5e9;border-left:4px solid #bd4211;padding-left:20px}
+.station ol{display:grid;gap:6px;grid-template-columns:repeat(12,1fr);list-style:none;padding:0;max-width:790px}
+.station li{text-align:center;display:grid;grid-template-rows:24px 24px 66px;font-size:14px}
+.station i{width:68%;align-self:end;justify-self:center;background:#718d9d}
+.station .peak i{background:#ca5318}
+.station .peak b{color:#a03b0e}
+.prose .field-note h2{margin-top:12px}
+@media(max-width:780px){
+  .station ol{grid-template-columns:repeat(6,1fr);row-gap:16px}
+  .station:target{padding-left:8px}
+  .station li{font-size:12px}
+}
+.planner-call{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:36px;margin:12px auto 56px;border-radius:14px;background:#fcf7ef}
+.planner-call h2{margin:12px 0}
+.planner-call p,.owner-task p{max-width:62ch;line-height:1.6;color:#395062}
+.planner-call>div+div{display:grid;gap:14px;flex-shrink:0}
+.owner-task{border-left:3px solid #bd4211;background:#fcf7ef;padding:23px}
+.owner-task h2,.owner-task p+p{margin-top:14px}
+.crumb{line-height:1.4}
+figure img{height:auto}
+.photos .item img{height:auto;aspect-ratio:1.8}
+@media(max-width:820px){.planner-call{align-items:start;flex-direction:column;padding:24px}}

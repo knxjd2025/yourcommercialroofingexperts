@@ -126,6 +126,8 @@ function findTerms(box){
       const before=text.slice(Math.max(0,m.index-24),m.index)
       if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(m[1]))continue
       if(key==='price' && (/^\s*(\/|per\b|each\b|x\s*\d|\.\d)/i.test(after)||/unit\s*$/i.test(before)))continue
+      if(key==='price' && (/\b(allowances?|deposits?|discounts?|tax|deductions?)\s*$/i.test(before) ||
+         /^\s*[-–—:()]?\s*(?:repair\s+)?(allowances?|deposits?|discounts?|tax|deductions?)\b/i.test(after)))continue
       if(key==='area' && /allowance|extra|additional|per |repair limit/i.test(before+after))continue
       const number=Number(m[1].replaceAll(',',''))
       if(number>0)values.add(number)
