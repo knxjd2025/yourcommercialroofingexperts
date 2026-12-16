@@ -1,0 +1,54 @@
+name: Weekly owner resources and search audit
+on:
+  schedule:
+    - cron: '23 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      audit:
+        description: Include a full live audit
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: weekly-owner-resources
+  cancel-in-progress: false
+jobs:
+  improve:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build reviewed additions and check all pages
+        run: bash scripts/weekly.sh build
+      - name: Check owner workflows in Chromium
+        run: bash scripts/weekly.sh browser
+      - name: Publish passing updates to Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/weekly.sh publish
+      - name: Search and site health report
+        env:
+          FULL_AUDIT: ${{ inputs.audit }}
+          SEARCH_CONSOLE_KEY: ${{ secrets.SEARCH_CONSOLE_KEY }}
+        run: bash scripts/weekly.sh report
+      - name: Retain audit and goal coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: search-audit-${{ github.run_id }}
+          path: .reports/
+          retention-days: 90
