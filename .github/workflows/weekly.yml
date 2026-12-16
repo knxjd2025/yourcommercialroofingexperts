@@ -1,5 +1,8 @@
 name: Weekly owner resources and search audit
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/weekly.yml', 'scripts/weekly.sh']
   schedule:
     - cron: '23 13 * * 1'
   workflow_dispatch:
@@ -43,6 +46,7 @@ jobs:
       - name: Search and site health report
         env:
           FULL_AUDIT: ${{ inputs.audit }}
+          GSC_PROPERTY: ${{ vars.GSC_PROPERTY }}
           SEARCH_CONSOLE_KEY: ${{ secrets.SEARCH_CONSOLE_KEY }}
         run: bash scripts/weekly.sh report
       - name: Retain audit and goal coverage
@@ -51,4 +55,5 @@ jobs:
         with:
           name: search-audit-${{ github.run_id }}
           path: .reports/
+          include-hidden-files: true
           retention-days: 90

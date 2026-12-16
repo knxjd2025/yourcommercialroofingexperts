@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 base = os.getenv("TEST_URL", "http://localhost:5173/").rstrip("/") + "/"
 origin = urlsplit(base)
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+    browser = pw.chromium.launch(executable_path=os.getenv('BROWSER_PATH','/usr/bin/chromium'), args=["--no-sandbox"])
     context = browser.new_context(service_workers="block")
     errors = []
     document_requests = []
@@ -150,6 +150,10 @@ with sync_playwright() as pw:
     b.locator(".extract").click()
     expect(b.locator('[name="price"]')).to_have_value("")
     expect(b.locator('[name="area"]')).to_have_value("")
+    for text in ["Total $813.09 — repair allowance", "Allowances total $50,000"]:
+        paste.fill(text)
+        b.locator(".extract").click()
+        expect(b.locator('[name="price"]')).to_have_value("")
     paste.fill("Grand total $140,000. Alternate total $132,000. Roof 16,000 sf")
     b.locator(".extract").click()
     expect(b.locator('[name="price"]')).to_have_value("")

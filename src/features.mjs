@@ -17,9 +17,11 @@ export const art={
   'ponding-water':['rain.webp','Illustrated standing water reflecting trees and rooftop equipment','Document how long water remains after rain and ask a professional to evaluate drainage.',ai],
   identify:['roof.webp','Architectural drawing of a white low-slope roof and equipment','A roof’s appearance alone cannot confirm its membrane type.',ai]
 }
-export function figure(id){
+export function figure(id,loading='eager'){
   const [file,alt,lesson,credit]=art[id]
-  return `<figure><img src="${file}" alt="${alt}" loading="lazy"><figcaption>${lesson}<span>${credit}</span></figcaption></figure>`
+  const [w,h]=({'naip-432.webp':[1114,1115],'naip-431.webp':[1114,1114],'naip-422.webp':[1114,1115],
+    'flat-roof.webp':[1280,722],'shingle-roof.webp':[1280,722],'quotes.webp':[950,633]})[file]||[1536,1024]
+  return `<figure><img src="${file}" alt="${alt}" width="${w}" height="${h}" loading="${loading}"><figcaption>${lesson}<span>${credit}</span></figcaption></figure>`
 }
 export const worksheet=`<section class="worksheet"><h2>Compare three roofing bids</h2>
 <p>Enter the same estimated extra area for all bids. Only count work beyond the base scope. Enter 0 for known zero costs and leave unknown prices blank.</p>

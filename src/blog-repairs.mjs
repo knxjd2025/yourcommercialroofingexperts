@@ -1,5 +1,6 @@
 export default [
   {
+    published: '2026-12-13',
     id: 'emergency-commercial-roof-repair',
     title: 'Who should I call for emergency commercial roof repair?',
     summary: 'Call emergency services for immediate danger. For an active leak, reach a commercial roofing service crew and confirm dispatch for your address.',
@@ -35,6 +36,7 @@ export default [
     related: ['active-leak', 'warranty']
   },
   {
+    published: '2026-12-13',
     id: 'commercial-roof-leak-detection',
     title: 'Why does my commercial roof still leak after repairs?',
     summary: 'The drip may be far from the entry point, or a second source may be involved. Hire someone who can trace the path and explain how to test it.',
@@ -70,6 +72,7 @@ export default [
     related: ['moisture-surveys', 'metal-roof-leaks']
   },
   {
+    published: '2026-12-13',
     id: 'commercial-roof-inspection-report',
     title: 'What should a commercial roof inspection include?',
     summary: 'Request a roof plan, dated photos, clear limits on what was examined and a prioritized list of actions tied to locations your team can find.',
@@ -106,6 +109,7 @@ export default [
     related: ['inspection', 'buying-a-building']
   },
   {
+    published: '2026-12-13',
     id: 'roof-maintenance-contract',
     title: 'How often should a commercial roofer service my roof?',
     summary: 'Start with the written warranty and roof history. Compare a spring and fall schedule with a plan tailored to weather, traffic and drainage risks.',
@@ -142,6 +146,7 @@ export default [
     related: ['seasonal', 'portfolio']
   },
   {
+    published: '2026-12-13',
     id: 'storm-damage-roofer',
     title: 'How do I choose a commercial roofer after hail or wind damage?',
     summary: 'Separate urgent protection from major repairs. Verify the company, request mapped damage evidence and check who will return after the storm.',

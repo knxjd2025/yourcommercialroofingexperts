@@ -1,5 +1,6 @@
 export default [
   {
+    published: '2026-12-13',
     id: 'commercial-roofers-near-me',
     title: 'How do I find a qualified commercial roofing contractor near me?',
     summary: 'Search by the work you need and the building’s location, then verify who will actually service that address before you invite bids.',
@@ -25,6 +26,7 @@ export default [
     related: ['verify-commercial-roofer', 'identify']
   },
   {
+    published: '2026-12-13',
     id: 'roof-license-insurance',
     title: 'How do I verify a commercial roofer’s license and insurance?',
     summary: 'Match the company on the bid to official licensing records and ask your insurance adviser to review evidence for the actual roofing work.',
@@ -50,6 +52,7 @@ export default [
     related: ['verify-commercial-roofer', 'roofing-rfp']
   },
   {
+    published: '2026-12-13',
     id: 'roofing-references',
     title: 'What should I ask a commercial roofing contractor’s references?',
     summary: 'Call managers of similar buildings and ask what happened when project plans changed, costs rose or a leak came back after the crew left.',
@@ -76,6 +79,7 @@ export default [
     related: ['verify-commercial-roofer', 'compare-bids']
   },
   {
+    published: '2026-12-13',
     id: 'national-vs-local-roofer',
     title: 'Should I hire a local or national commercial roofer for multiple properties?',
     summary: 'Compare dispatch coverage, local qualifications and reporting by property. A regional mix may work better than one agreement for every site.',
@@ -102,6 +106,7 @@ export default [
     related: ['portfolio', 'seasonal']
   },
   {
+    published: '2026-12-13',
     id: 'certified-roofing-contractor',
     title: 'Do I need a manufacturer-certified commercial roofing contractor?',
     summary: 'Check your existing warranty or proposed roof specification. Ask the manufacturer which firm can perform this work and qualify for coverage.',

@@ -1,5 +1,6 @@
 export default [
   {
+    published: '2026-12-13',
     id: 'repair-or-replace-commercial-roof',
     title: 'Does my commercial roof need replacement, or will repairs hold?',
     summary: 'Ask a roofer to map the defects, confirm how far moisture has spread and price repairs and replacement over the same ownership period.',
@@ -36,6 +37,7 @@ export default [
     related: ['moisture-surveys', 'repair-or-replace']
   },
   {
+    published: '2026-12-13',
     id: 'commercial-roof-coating',
     title: 'Can I coat or recover my commercial roof instead of tearing it off?',
     summary: 'A sound existing roof may qualify for coating or a new roof covering. Check trapped moisture, attachment, drainage and local rules before bidding.',
@@ -73,6 +75,7 @@ export default [
     related: ['coating-or-replacement', 'ponding-water']
   },
   {
+    published: '2026-12-13',
     id: 'flat-roofing-contractor',
     title: 'How do I choose a flat roofing contractor for TPO, PVC or EPDM?',
     summary: 'Match the contractor to your roof assembly, site conditions and service needs. Ask the proposed crew to explain one difficult detail on your building.',
@@ -109,6 +112,7 @@ export default [
     related: ['identify', 'tpo-pvc-epdm']
   },
   {
+    published: '2026-12-13',
     id: 'roof-replacement-timeline',
     title: 'How long will commercial roof replacement take while my building stays open?',
     summary: 'Divide roof area by the crew’s daily output, then add time for setup, complex details and inspections. Confirm which days will disrupt tenants.',
@@ -145,6 +149,7 @@ export default [
     related: ['warehouse-roofs', 'closeout']
   },
   {
+    published: '2026-12-13',
     id: 'commercial-roof-warranty',
     title: 'What should I ask a commercial roofer to put in the warranty?',
     summary: 'Request the actual manufacturer and contractor terms before signing. Compare covered work, exclusions, service charges and who handles a leak.',

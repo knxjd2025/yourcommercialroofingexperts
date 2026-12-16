@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 
 base = os.getenv('TEST_URL', 'http://localhost:5173/')
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.getenv('BROWSER_PATH','/usr/bin/chromium'), args=['--no-sandbox'])
     page = browser.new_page()
     page.set_default_timeout(5000)
     errors = []

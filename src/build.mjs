@@ -1,3 +1,5 @@
+import {createPlanning,citySearch,publishedExamples} from './planning.mjs'
+import {titles,summaries} from './search.mjs'
 import {posts,createBlog} from './blog.mjs'
 import {quoteTool,contact} from './quote-tool.mjs'
 import {art,figure,worksheet} from './features.mjs'
@@ -16,50 +18,54 @@ const nav=`<header><div class="wrap bar">
 <a class="brand" href="./"><img src="mark.svg" width="50" height="48" alt="">Your Commercial<br>Roofing Experts</a>
 <nav id="nav">
 <details><summary>Guides ${icon('chevron-down')}</summary><div class="dropdown" id="guides">
-${link('guides','All guides')}${link('walkthroughs','Walkthroughs')}${topics.map(([id,name])=>link(id,name)).join('')}</div></details>
+${link('guides','All guides')}${link('walkthroughs','Walkthroughs')}${link('roof-planner','Plan by city')}${link('maintenance-calendar','Four-week planner')}${topics.map(([id,name])=>link(id,name)).join('')}</div></details>
 ${link('blog','FAQ blog')}${link('compare-quotes','Compare quotes')}${link('find-a-contractor','Find a contractor')}
 </nav>
 <div class="tools"><a href="#search" aria-label="Search guides">${icon('search')}</a>
 <a class="saved" href="#saved" aria-label="Saved guides">${icon('bookmark')}<span>Saved</span></a>
 <button id="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false">${icon('menu')}</button></div>
 </div></header>`
-const footer=`<footer><div class="wrap row"><strong>${site}</strong>${link('about','About & editorial policy')}${link('image-credits','Image credits')}${directory}<a href="https://theroofingmanual.com/">Homeowner guides ↗</a><a href="https://the-roofers-edge.com/">For roofers ↗</a></div></footer>
+const footer=`<footer><div class="wrap row"><strong>${site}</strong>${link('roof-planner','City planner')}${link('about','About & editorial policy')}${link('image-credits','Image credits')}${directory}<a href="https://theroofingmanual.com/">Homeowner guides ↗</a><a href="https://the-roofers-edge.com/">For roofers ↗</a></div></footer>
 <dialog aria-labelledby="title"><button id="close" aria-label="Close">${icon('x')}</button><div id="body"></div></dialog>`
 const help=`<section class="help"><div class="wrap row"><div><div class="label">Free contractor assistance</div><h2>Need a commercial roofer?</h2><p>Ask for a personal introduction or a second opinion. Allow up to 72 hours for a response. We earn nothing from referrals.</p></div><a class="btn primary" href="find-a-contractor.html">Get free help ${icon('arrow-right')}</a></div></section>`
 const urls=new Set()
-function page(id,title,description,content,type='WebPage',parent){
+function page(id,title,description,content,type='WebPage',parent,datePublished){
   const url=id==='index'?base:base+id+'.html'
   if(urls.has(url)) throw Error('Duplicate page '+id)
   urls.add(url)
   const org={'@type':'Organization',name:site,url:base}
+  const cover=base+(art[id]?.[0]||content.match(/<img src="((?:rain|quotes|roof)\.webp)"/)?.[1]||'roof.webp')
+  const searchTitle=titles[id]||title
+  description=summaries[id]||description
   const schema={'@context':'https://schema.org','@graph':[
-    {'@type':type,name:title,headline:title,description,url,inLanguage:'en-US',publisher:org,...(type==='BlogPosting'?{datePublished:'2026-12-13',mainEntityOfPage:url}:{}),...(['Article','BlogPosting'].includes(type)?{author:org,image:base+(art[id]?.[0]||'roof.webp')}:{})},
-    {'@type':'BreadcrumbList',itemListElement:[['Home',base],...(parent?[[parent[1],base+parent[0]+'.html']]:[]),...(id==='index'?[]:[[title,url]])].map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
+    {'@type':type,name:title,headline:title,description,url,inLanguage:'en-US',publisher:org,...(type==='BlogPosting'?{datePublished,mainEntityOfPage:url}:{}),...(['Article','BlogPosting'].includes(type)?{author:org,image:cover}:{})},
+    ...(id==='index'?[]:[{'@type':'BreadcrumbList',itemListElement:[['Home',base],...(parent?[[parent[1],base+parent[0]+'.html']]:[]),...(id==='index'?[]:[[title,url]])].map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}])
   ]}
   write(id+'.html',`<!doctype html>
 <html lang="en-US">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} | ${site}</title>
+<title>${esc(searchTitle)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:type" content="${['Article','BlogPosting'].includes(type)?'article':'website'}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${base}${art[id]?.[0]||'roof.webp'}">
+<meta property="og:image" content="${cover}">
 <meta property="og:description" content="${esc(description)}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="owners.css">
-<script defer src="search-index.js"></script><script defer src="app.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body><a class="skip" href="#main">Skip to content</a>${nav}
 <main id="main">${content}${['find-a-contractor','compare-quotes'].includes(id)?'':help}</main>${footer}
 </body></html>\n`)
 }
 const cards=list=>`<div class="grid">${list.map(([id,t,title,walk])=>`<a class="item" href="${id}.html"><small>${esc(topics[t][1])} · ${walk?'Walkthrough':'Guide'}</small>${esc(title)}${icon('arrow-right')}</a>`).join('')}</div>`
-const heading=(title,intro,category,illustration)=>`<div class="intro${illustration?' illustrated':''}"><div class="wrap"><div class="crumb"><a href="./">Home</a> / ${category?link(...category):link('guides','Guide library')}</div><h1>${esc(title)}</h1><p>${esc(intro)}</p></div>${illustration?`<img src="${illustration}.webp" alt="">`:''}</div>`
+const heading=(title,intro,category,illustration)=>`<div class="intro${illustration?' illustrated':''}"><div class="wrap"><div class="crumb"><a href="./">Home</a> / ${category?link(...category):esc(title)}</div><h1>${esc(title)}</h1><p>${esc(intro)}</p></div>${illustration?`<img src="${illustration}.webp" alt="">`:''}</div>`
 createBlog({page,heading,link,esc,articles,icon})
+createPlanning({page,heading,link,esc,articles,posts,icon})
 const compareTitle='Compare commercial roofing quotes'
 const comparison='Compare two commercial roofing bids for free. Check prices, spot missing work and see what to ask before signing. No signup or referral fee.'
 page('compare-quotes',compareTitle,comparison,heading(compareTitle,comparison,null,'quotes')+quoteTool+'<div class="wrap opinion-contact">'+contact(true)+'</div>')
@@ -67,13 +73,15 @@ const group=t=>articles.filter(a=>a[1]===t)
 const section=(name,list)=>`<section class="wrap block"><h2>${name}</h2>${cards(list)}</section>`
 const hero=readFileSync('src/hero.html','utf8').replace('<i data-icon="arrow-right"></i>',icon('arrow-right'))
 page('index','Commercial roofing guides for property owners and managers','Free commercial roofing guides for U.S. owners and managers. Plan maintenance, compare roof systems and bids, and get help finding a commercial roofer.',hero+`
-<div class="quick"><div class="wrap"><a href="commercial-roofers-near-me.html">${icon('search')} How to choose a roofer</a><a href="compare-quotes.html">${icon('calculator')} Compare two quotes</a><a href="blog.html">${icon('book-open')} 20 owner questions</a></div></div>
+<div class="quick"><div class="wrap"><a href="commercial-roofers-near-me.html">${icon('search')} How to choose a roofer</a><a href="compare-quotes.html">${icon('calculator')} Compare two quotes</a><a href="blog.html">${icon('book-open')} ${posts.length} owner questions</a></div></div>
 <section class="wrap topics"><div class="row"><h2>Explore by topic</h2><a href="guides.html">View all guides ${icon('arrow-right')}</a></div>
 <div id="topics">${topics.slice(0,6).map(([id,name,symbol])=>`<a class="tile" href="${id}.html">${icon(symbol)}${esc(name)}</a>`).join('')}</div></section>
 <div class="library">${section('Start with a roofing decision',articles.slice(0,3))}</div>
 <section class="wrap block photos"><div class="row"><h2>Roof planning from above</h2>${link('image-credits','Image credits')}</div>
-<div class="grid">${['warehouse-roofs','office-roofs','portfolio'].map((id,i)=>`<a class="item" href="${id}.html"><img loading="lazy" src="${art[id][0].replace('naip','thumb')}" alt="${art[id][1]}"><small>USDA · Aerial photograph</small><strong>${['Warehouses and loading lanes','Office buildings and access','Multi-building portfolios'][i]} →</strong><span>${art[id][2]}</span></a>`).join('')}</div></section>
+<div class="grid">${['warehouse-roofs','office-roofs','portfolio'].map((id,i)=>`<a class="item" href="${id}.html"><img loading="lazy" src="${art[id][0].replace('naip','thumb')}" alt="${art[id][1]}" width="600" height="600"><small>USDA · Aerial photograph</small><strong>${['Warehouses and loading lanes','Office buildings and access','Multi-building portfolios'][i]} →</strong><span>${art[id][2]}</span></a>`).join('')}</div></section>
 <section class="wrap block"><h2>Guides for your property</h2>${cards(group(6))}</section>
+<section class="wrap planner-call"><div><div class="label">City roof planner</div><h2>When should you book an inspection?</h2><p>Look up your city’s wetter months, check local station data and prepare a service request for a commercial roofer.</p></div>
+<div><a class="btn primary" href="roof-planner.html">Find my city ${icon('arrow-right')}</a>${link('maintenance-calendar','This week’s owner tasks →')}</div></section>
 <div class="library"><div class="wrap"><div class="row"><h2>Plan for local weather</h2>${link('weather','All weather guides →')}</div>${cards(group(7).slice(0,3))}</div></div>`,'WebSite')
 for(const [id,title,desc,list] of [
  ['guides','Commercial roofing guide library','Explore every guide by topic, property type or local weather risk. Each walkthrough includes a checklist you can print.',articles],
@@ -98,24 +106,26 @@ const references={
 for(const [slug,t,title,walk,parts,intro] of articles){
  const desc=intro||parts[0][1]
  const ref=references[slug]
+ const example=publishedExamples.get(slug)
  const related=[...group(t),...articles].filter((a,i,all)=>a[0]!==slug&&all.indexOf(a)===i).slice(0,3)
  page(slug,title,desc,heading(title,intro||(walk?'Use this checklist with your facilities team. Progress stays in this tab.':'A practical guide for commercial building owners and property managers.'),topics[t])+`
  <div class="wrap reading"><article data-slug="${slug}">
  ${art[slug]?figure(slug):""}
  ${parts.map(([name,text],i)=>`<section><h2>${walk?`<label><input type="checkbox" data-step="${i}"> ${i+1}. ${esc(name)}</label>`:esc(name)}</h2><p>${esc(text)}</p></section>`).join('')}
+ ${example?`<section class="field-note owner-task"><div class="label">In practice</div><h2>${esc(example.title)}</h2>${example.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}</section>`:''}
  ${slug==='compare-bids'?'<p><a href="compare-quotes.html">Compare two quotes and flag missing work →</a></p>'+worksheet:''}
  ${posts.some(p=>p.related.includes(slug))?`<div class="more"><h3>From the FAQ blog</h3>${posts.filter(p=>p.related.includes(slug)).slice(0,3).map(p=>link(p.id,p.title)).join('')}</div>`:''}
  ${ref?`<p>Further reading · <a href="${ref[0]}">${ref[1]} ↗</a></p>`:''}
  <p class="note">For general education. Have qualified professionals assess site conditions, verify local requirements and perform all rooftop work.</p>
- </article><aside><div class="label">Guide tools</div><button class="btn" id="save">Save guide</button><button class="btn" id="print">${icon('printer')}Print ${walk?'checklist':'guide'}</button>${slug==='verify-commercial-roofer'?link('roofing-rfp','Prepare a bid request →'):link('verify-commercial-roofer','Check a contractor’s credentials →')}${link('find-a-contractor','Find a contractor →')}</aside></div>
+ </article><aside><div class="label">Guide tools</div><button class="btn" id="save">Save guide</button><button class="btn" id="print">${icon('printer')}Print ${walk?'checklist':'guide'}</button>${link('roof-planner','Plan service by city →')}${slug==='verify-commercial-roofer'?link('roofing-rfp','Prepare a bid request →'):link('verify-commercial-roofer','Check a contractor’s credentials →')}${link('find-a-contractor','Find a contractor →')}</aside></div>
  <div class="library">${section('Related guides',related)}</div>`,'Article',topics[t])
 }
-write('search-index.js','const guides = '+JSON.stringify(articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})).concat(posts.map(p=>({id:p.id,title:p.title,topic:'FAQ · '+p.category,text:p.summary+' '+p.sections.flat().join(' ')})),[{id:'compare-quotes',title:compareTitle,topic:'Free tool',text:comparison+' second opinion estimates contractor price comparison'},{id:'find-a-contractor',title:'Find a local commercial roofer',topic:'Free assistance',text:'commercial roofing contractors near me introduction second opinion request'}]))+';\n')
+write('search-index.js','window.roofSearch = '+JSON.stringify(articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})).concat(citySearch,[{id:'roof-planner',title:'Commercial roof maintenance by city',topic:'City planner',text:'local roof service planning precipitation'},{id:'maintenance-calendar',title:'Four-week maintenance calendar',topic:'Planning',text:'owner weekly planner'}],posts.map(p=>({id:p.id,title:p.title,topic:'FAQ · '+p.category,text:p.summary+' '+p.sections.flat().join(' ')})),[{id:'compare-quotes',title:compareTitle,topic:'Free tool',text:comparison+' second opinion estimates contractor price comparison'},{id:'find-a-contractor',title:'Find a local commercial roofer',topic:'Free assistance',text:'commercial roofing contractors near me introduction second opinion request'}]))+';\n')
 const contractorTitle='Find a commercial roofing contractor'
 const contractorIntro='Need a commercial roofer near your building? We offer free introductions and help arranging a second opinion. We receive no commissions or referral fees.'
 page('find-a-contractor',contractorTitle,contractorIntro,heading(contractorTitle,contractorIntro,null,'roof')+`
 <div class="wrap options">${contact()}${contact(true)}</div>
-<div class="wrap prose"><h2>Prefer to search yourself?</h2>
+<div class="wrap prose"><h2>Prefer to search yourself?</h2><p>Start with the building’s city or ZIP code. Use the ${link('roof-planner','local roof planner')} to check service timing and prepare questions for the first call.</p>
 <p>Start with ${link('commercial-roofers-near-me','how to find a qualified local roofer')}. For more resources, visit ${directory}. That sister site discloses compensation for qualified assessment introductions in its <a href="https://localcommercialroofing.org/about/">funding policy</a>. This site receives no referral payment. We never forward quote details to that service.</p>
 <h2>How introductions work</h2>
 <h3>What information will I need?</h3><p>Have your city, state, ZIP code, building type and a short description of the work ready. Wait to share access codes, tenant information or sensitive building records.</p>
@@ -130,7 +140,8 @@ page('about','About Your Commercial Roofing Experts','Our purpose, editorial app
 <h2>Your privacy</h2><p>Quotes are processed in your browser. The comparison does not upload files. Selecting an email link opens a draft to info@kynexpro.com. If you send a request, we use the details to respond and ask before sharing them with a potential match. Omit sensitive tenant records and access codes.</p><p>Search runs in your browser. Saved guides stay in browser storage and checklist answers stay in this tab. Clear site data to remove them. Our hosting provider may log visits. External services have their own privacy policies.</p></div>`,'AboutPage')
 page('image-credits','Roof photography and illustration credits','Sources and reuse terms for our commercial roofing photography, drone scans and AI illustrations.',heading('Image credits','The drawings of the roof, rainy skyline and two quotes are AI illustrations. The aerial photos are real USDA imagery. Drone reconstructions combine photographs into a 3D view.')+`
 <div class="wrap prose"><p>Homepage thumbnails use cropped views. The photographs below show the full frames. The <a href="https://github.com/Matt1Up/drone-building-scans-dataset">Drone Building Scans dataset</a> is by Matthew Guertin, 2026. No source endorses this site.</p>
-${Object.keys(art).map(id=>`<h2>${link(id,articles.find(a=>a[0]===id)?.[2]||compareTitle)}</h2>${figure(id)}`).join('')}</div>`)
+${Object.keys(art).map(id=>`<h2>${link(id,articles.find(a=>a[0]===id)?.[2]||compareTitle)}</h2>${figure(id,"lazy")}`).join('')}</div>`)
 write('sitemap.xml' ,'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+Array.from(urls,url=>`<url><loc>${url}</loc></url>`).join('\n')+'\n</urlset>\n')
+write('.nojekyll','')
 write('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n')
 console.log(articles.length,'guides,',posts.length,'posts,',urls.size,'pages')

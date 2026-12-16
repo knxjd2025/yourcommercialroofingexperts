@@ -1,0 +1,22 @@
+# Local precipitation figures for maintenance planning
+
+Use the local wet season as a reminder to schedule a professional drainage review while there is still time for repairs. A station average cannot establish whether a building will leak, how large a drain must be or what snow load a roof can support. Use local design criteria and a qualified professional for those decisions.
+
+## Sources
+
+- NOAA National Centers for Environmental Information, [U.S. Climate Normals, 1991–2020](https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals), [daily multivariate by station v1.0.1](https://www.ncei.noaa.gov/data/normals-daily/1991-2020/archive/us-climate-normals_1991-2020_v1.0.1_daily_multivariate_by-station_c20230404.tar.gz). These federal data are available to the public. NOAA has not reviewed the station choices or endorsed this website.
+- We used [Joe Casey’s SQLite extract](https://github.com/josephbcasey/NOAA-normals-data/tree/0467452b8250845d25650a7e8e22be7f534da486) of those data. The pinned archive contains station coordinates, labels and year-to-date precipitation normals. [NOAA daily field definitions](https://github.com/josephbcasey/NOAA-normals-data/blob/0467452b8250845d25650a7e8e22be7f534da486/doc/Normals_DLY_Documentation_1991-2020.pdf) describe the methods and limitations. The extract omits NOAA quality flags. Some normals draw on nearby stations to fill gaps or estimate missing years. A complete series of normals does not imply thirty years of direct measurements at that station.
+- [Selected places](cities.csv) include a representative point for each place from the U.S. Census Bureau’s 2025 Gazetteer. See [cities.py](cities.py) for source files, geographic joins and naming choices.
+
+## Method
+
+1. Use U.S. stations in the NOAA extract with IDs beginning USC or USW. These series cover cooperative and weather bureau station records. The restriction excludes the separate volunteer and mountain snow telemetry series. Require a labeled station, valid coordinates and twelve numeric month-end precipitation normals that never decrease and finish above zero.
+2. Read the January 31 through December 31 values of YTD-PRCP-NORMAL, using February 28. Take differences between successive month ends, starting with zero. Store the twelve January through December amounts in inches of liquid-equivalent precipitation. Rounding the source values to hundredths before subtraction avoids floating-point drift. Frozen precipitation contributes water equivalent, not snow depth. For example, [New York Central Park station USW00094728](https://github.com/josephbcasey/NOAA-normals-data/blob/0467452b8250845d25650a7e8e22be7f534da486/USW00094728.csv) goes from 3.64 inches in January to 6.83 through February. The difference of 3.19 agrees with its February 28 month-to-date normal.
+3. Find the closest qualifying station within 25 miles by great-circle distance from the Census point. Break ties by station ID, then round the reported distance to one decimal place. The cutoff limits the search area and has no regulatory significance. The closest station may serve multiple places or lie across a state boundary. Preserve the NOAA name and state label.
+4. San Francisco’s Gazetteer point (37.727239, −123.032229) lies offshore. We selected NOAA’s named San Francisco downtown station USW00023272 (37.7706, −122.4269) instead. Its distance field is null. If a place has no qualifying match, omit it from the output.
+
+The current data include 8,629 eligible stations. The 348 places match 322 distinct stations, including the downtown San Francisco selection. The other 347 matches range up to 16.7 miles from their Census points. Neither the representative point nor the station gives a property-specific measurement. Shorelines, elevation and terrain can change local conditions over short distances. Monthly averages do not show rainfall intensity, storm frequency or current weather.
+
+## Reproduce
+
+With Python 3 and the standard library, run `python3 research/climate.py` from the project root after generating `research/cities.csv`. The script downloads and verifies the pinned archive in temporary storage, extracts the SQLite file read-only and writes `research/climate.json`. To use an existing download, pass its path as the first argument. Allow approximately 500 MB of temporary disk space. Each JSON key joins city and state with a comma and no space. Entries contain station ID, station name, station state, distance in miles and monthly precipitation in inches.

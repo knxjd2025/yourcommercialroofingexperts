@@ -1,5 +1,6 @@
 export default [
   {
+    published: '2026-12-13',
     id: 'commercial-roof-replacement-cost',
     title: 'How much should I budget for commercial roof replacement?',
     summary: 'Start with a measured local proposal, add costs the owner will pay separately and model hidden damage before setting your funding target.',
@@ -35,6 +36,7 @@ export default [
     ]
   },
   {
+    published: '2026-12-13',
     id: 'commercial-roof-repair-cost',
     title: 'How much does a commercial roof leak repair cost?',
     summary: 'Ask for the minimum service charge, crew rate, materials and approval limit. Separate the cost of finding a leak from the permanent repair.',
@@ -71,6 +73,7 @@ export default [
     ]
   },
   {
+    published: '2026-12-13',
     id: 'how-many-roofing-bids',
     title: 'How many commercial roofing bids should I get?',
     summary: 'For planned private work, aim for three comparable bids when practical. Seek another opinion if scope, qualifications or pricing remain unclear.',
@@ -107,6 +110,7 @@ export default [
     ]
   },
   {
+    published: '2026-12-13',
     id: 'roofing-estimate-inclusions',
     title: 'What should a commercial roofing estimate include?',
     summary: 'Look for roof boundaries, materials, removal, site logistics, pricing for extras, warranties and a written list of who is responsible for each task.',
@@ -144,6 +148,7 @@ export default [
     ]
   },
   {
+    published: '2026-12-13',
     id: 'low-roofing-bid',
     title: 'Why is one commercial roofing bid so much lower?',
     summary: 'Compare included quantities, exclusions and access assumptions. Price the same job under each offer before deciding whether the savings are real.',
