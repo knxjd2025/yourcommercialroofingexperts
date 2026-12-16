@@ -38,6 +38,25 @@ with sync_playwright() as pw:
         expect(card.locator('p').first).to_contain_text(f'{expected:.2f} inches')
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         p.goto(base+'roof-planner.html')
+    # Use the site-wide search, including a request with a location modifier.
+    p.click('[href="#search"]')
+    search=p.locator('#body input')
+    cities=p.locator('#results a[href*="#city-"]')
+    expect(cities).to_have_count(0)
+    search.fill('roof inspection')
+    expect(cities).to_have_count(0)
+    expect(p.locator('#results a[href="inspection.html"]')).to_be_visible()
+    search.fill('Portland')
+    expect(cities).to_have_count(2)
+    for term,anchor in [('Portland Maine','portland-me'),('Portland, OR','portland-or'),
+                        ('North Las Vegas, NV','north-las-vegas-nv'),
+                        ('St Louis MO','st-louis-mo'),('Charlotte NC','charlotte-nc')]:
+        search.fill(term)
+        expect(cities).to_have_count(1)
+        assert cities.get_attribute('href').endswith('.html#city-'+anchor)
+    search.fill('commercial roof inspection Charlotte')
+    p.locator('#results a').first.click()
+    expect(p.locator('.station:target h3')).to_have_text('Charlotte, NC')
     p.goto(base+'maintenance-calendar.html')
     initial=date.fromisoformat(json.loads(Path('src/edition.json').read_text())['monday'])
     assert initial.weekday()==0

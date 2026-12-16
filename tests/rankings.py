@@ -1,6 +1,8 @@
 """Exercise the offline report using only temporary synthetic observations."""
 import csv
+import json
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -29,6 +31,11 @@ with TemporaryDirectory() as temp:
     assert len(targets) == len(cities) * len(terms)
     assert all(t["status"] == "missing" and not t["position"] for t in targets)
     assert all(s["goal_status"] == "unknown" for s in read(out / "rankings.csv"))
+    priorities = out / "editorial-priorities.csv"
+    slugs = out / "priorities.json"
+    assert json.loads(slugs.read_text()) == []
+    assert not read(priorities)
+    assert "No current observations." in (out / "rankings.md").read_text(encoding="utf-8")
 
     def entry(city, term, pos, day="2026-07-31"):
         c = cities[city]
@@ -56,7 +63,31 @@ with TemporaryDirectory() as temp:
     assert b["goal_status"] == "below" and c["goal_status"] == "unknown"
     assert "46 of" in (out / "rankings.md").read_text(encoding="utf-8")
 
+    # Two phrases for the same city and page count as one city. Stale, superseded
+    # and out-of-range ranks must never enter the editorial queue.
+    data = [entry(0, 0, 10), entry(0, 2, 7), entry(1, 0, 6), entry(2, 1, 4),
+            entry(3, 1, 11), entry(4, 1, 3), entry(5, 1, 4, "2026-06-30"),
+            entry(6, 1, 5, "2026-07-29"), entry(6, 1, "unranked")]
+    assert run(data).returncode == 0
+    first, second = read(priorities)
+    assert json.loads(slugs.read_text()) == [first["target"], second["target"]]
+    assert first["target"] == terms[0]["target"] and first["cities"] == "2"
+    assert first["observations"] == "3" and first["best_position"] == "6"
+    assert first["examples"].startswith(cities[1]["city"]) and "(#7)" in first["examples"]
+    assert terms[0]["keyword"] in first["action"]
+    assert second["cities"] == "1" and second["best_position"] == "4"
+    assert first["examples"] in (out / "rankings.md").read_text(encoding="utf-8")
+    assert run([entry(0, 0, 1)]).returncode == 0 and not read(priorities)
+    assert json.loads(slugs.read_text()) == []
+
     for invalid in ([entry(0, 0, 0)], [entry(0, 0, 1.5)], [entry(0, 1, 1, "2026-08-01")],
                     [entry(0, 1, 1), entry(0, 1, "unranked")]):
         assert run(invalid).returncode != 0
-print("Ranking targets, unknowns, date boundaries, goals and validation passed.")
+
+    # Isolate a missing public directory from the real site.
+    for filename in ("scripts/rankings.py", "research/keywords.csv", "research/cities.csv"):
+        (out / filename).parent.mkdir(exist_ok=True)
+        copyfile(ROOT / filename, out / filename)
+    result = subprocess.run([sys.executable, out / "scripts/rankings.py"], capture_output=True, text=True)
+    assert result.returncode and "missing pages" in result.stderr and terms[0]["target"] in result.stderr
+print("Ranking targets, weekly priorities, date boundaries, goals and validation passed.")

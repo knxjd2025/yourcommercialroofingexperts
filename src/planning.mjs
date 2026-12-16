@@ -1,13 +1,11 @@
 import {readFileSync} from 'node:fs'
 import tasks from './calendar-tasks.mjs'
-import examples from './owner-examples.mjs'
-
-const monday=JSON.parse(readFileSync('src/edition.json','utf8')).monday
-const first=Date.parse('2026-12-14')
-const week=7*86400000
-const edition=(Date.parse(monday)-first)/week
-if(!Number.isInteger(edition)||edition<0) throw Error('Expected a Monday after launch')
-export const publishedExamples=new Map(examples.slice(0,edition+1).map(example=>[example.slug,example]))
+import {bySlug,first,week,weekNumber} from './releases.mjs'
+const {monday,released}=JSON.parse(readFileSync('src/edition.json','utf8'))
+const edition=weekNumber(monday)
+export const publishedExamples=new Map(released.map(slug=>[slug,bySlug.get(slug)]))
+const currentTasks=Array.from({length:4},(_,offset)=>tasks[(edition+offset)%tasks.length])
+export const taskSearch=currentTasks.map(t=>t.title+' '+t.task).join(' ')
 const formatDate=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})
 const climate=JSON.parse(readFileSync('research/climate.json','utf8'))
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
@@ -99,7 +97,13 @@ const places=Object.entries(climate).map(([key,data])=>{
   const peak=sums.indexOf(Math.max(...sums))
   return {...data,stationState:data.state,city,state,label,id,peak,total:sums[peak]/100,href:group.id+'.html#'+id}
 })
-export const citySearch=groups.map(g=>({id:g.id,topic:'City planner',title:g.name+' commercial roof planning',text:g.states.map(st=>stateNames[st]+' '+places.filter(p=>p.state===st).map(p=>p.label).join(' ')).join(' ')}))
+export const citySearch=groups.map(g=>({
+  id:g.id,topic:'City planner',title:g.name+' commercial roof planning',
+  text:g.states.map(st=>stateNames[st]+' '+st).join(' '),
+  cities:places.filter(p=>g.states.includes(p.state)).map(p=>({
+    label:p.label,state:stateNames[p.state],anchor:p.id
+  }))
+}))
 const hub=['roof-planner','City roof planner']
 export function createPlanning({page,heading,link,esc,articles,posts,icon}){
   const guide=id=>link(id,articles.find(a=>a[0]===id)?.[2]||posts.find(a=>a.id===id).title)
@@ -134,12 +138,13 @@ export function createPlanning({page,heading,link,esc,articles,posts,icon}){
     page(g.id,title,intro,heading(title,intro,hub,'rain')+`<div class="wrap local-note"><h2>Planning the service call</h2><p>${g.text}</p>${guide(g.guide)}</div>
       <div class="wrap planner-links">${labels}${link(hub[0],'Find another city →')}</div><div class="wrap station-list">${data}</div>`+sources+brief,'CollectionPage',hub)
   }
-  const calendar=Array.from({length:4},(_,offset)=>{
-    const task=tasks[(edition+offset)%tasks.length]
+  const calendar=currentTasks.map((task,offset)=>{
     const date=new Date(first+(edition+offset)*week)
     return `<section class="field-note"><small>Week of <time datetime="${date.toISOString().slice(0,10)}">${formatDate.format(date)}</time></small><h2>${esc(task.title)}</h2><p>${esc(task.task)}</p>${guide(task.guide)}</section>`
   }).join('')
+  const latest=Array.from(publishedExamples.values()).reverse().slice(0,4)
+  const examples='<section class="more"><h2>Recent examples for owners</h2>'+latest.map(e=>`<a href="${e.slug}.html#owner-example">${esc(e.title)} →</a>`).join('')+'</section>'
   const title='Four-week commercial roof maintenance planner'
   const intro='Assign one practical roof management task each week. Adjust this optional calendar to suit your building, contracts, warranty and local weather.'
-  page('maintenance-calendar',title,intro,heading(title,intro,hub)+`<div class="wrap prose post">${calendar}${link(hub[0],'Check the local maintenance window →')}</div>`,'WebPage',hub)
+  page('maintenance-calendar',title,intro,heading(title,intro,hub)+`<div class="wrap prose post">${calendar}${examples}${link(hub[0],'Check the local maintenance window →')}</div>`,'WebPage',hub)
 }

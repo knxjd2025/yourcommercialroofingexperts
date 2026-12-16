@@ -2,12 +2,23 @@
 
 import argparse
 import csv
+import json
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GOAL = 20
 TOP = 3
+EDITS = {
+    "Find local help": "Give an example call to verify service area and dispatch fees.",
+    "Find a specialist": "Explain what a comparable installation should demonstrate.",
+    "Arrange service": "List the facts to give dispatch and when to expect a callback.",
+    "Plan spending": "Show an itemized example separating fixed charges from allowances.",
+    "Check credentials": "Show how to verify the contractor with the issuing authority.",
+    "Compare proposals": "Demonstrate how an excluded cost can change the lower bid.",
+    "Shortlist contractors": "Add a reference question that tests local service coverage.",
+}
 
 
 def read_rows(path, required):
@@ -67,16 +78,45 @@ def latest_observations(path, cities, terms, as_of):
     return latest
 
 
-def write_csv(path, rows):
+def write_csv(path, rows, fields=None):
     with path.open("w", encoding="utf-8", newline="") as out:
-        writer = csv.DictWriter(out, fieldnames=rows[0], lineterminator="\n")
+        writer = csv.DictWriter(out, fieldnames=fields or rows[0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def editorial_queue(targets):
+    """Group current positions 4–10 by intended page, counting each city only once."""
+    pages = defaultdict(list)
+    for row in targets:
+        if row["status"] == "below_top3" and row["position"] <= 10:
+            pages[row["target"]].append(row)
+
+    queue = []
+    for slug, rows in pages.items():
+        cities = {}
+        for row in sorted(rows, key=lambda r: r["position"]):
+            cities.setdefault((row["city"], row["state"]), row)
+        examples = list(cities.values())[:3]
+        lead = examples[0]
+        queue.append({
+            "target": slug, "cities": len(cities), "observations": len(rows),
+            "best_position": lead["position"],
+            "examples": " / ".join(f"{r['city']}, {r['state']} · {r['keyword']} (#{r['position']})"
+                                   for r in examples),
+            "action": f"Review the opening answer for “{lead['keyword']}”. " + EDITS.get(
+                lead["intent"], f"Add a worked example for readers who need to {lead['intent'].lower()}."),
+        })
+    return sorted(queue, key=lambda r: (-r["cities"], r["best_position"], -r["observations"], r["target"]))
 
 
 def report(args):
     cities = catalog("cities.csv", ["city", "state", "population", "latitude", "longitude"], ["city", "state"])
     terms = catalog("keywords.csv", ["keyword", "target", "intent", "why"], ["keyword"])
+    pages = {p.stem for p in (ROOT / "public").glob("*.html") if p.is_file()}
+    missing = sorted({t["target"] for t in terms.values()} - pages)
+    if missing:
+        raise ValueError("keywords.csv references missing pages in public/: " + ", ".join(missing))
     latest = latest_observations(args.input, cities, terms, args.as_of)
     targets, summaries = [], []
     for city_key, city in cities.items():
@@ -111,6 +151,7 @@ def report(args):
     total = len(targets)
     goal_counts = {state: sum(s["goal_status"] == state for s in summaries)
                    for state in ("met", "below", "unknown")}
+    queue = editorial_queue(targets)
     lines = [
         f"# Organic search positions on {args.as_of}",
         "",
@@ -124,9 +165,32 @@ def report(args):
         "remain unknown. Unranked means the site was checked and absent at the tracked depth.",
         "Only supplied organic positions count. No search volume is estimated.",
         "",
+        "## Weekly editorial priorities",
+        "",
+    ]
+    if queue:
+        lines.extend([
+            "Ranked by distinct cities with current positions 4–10, then best position. "
+            "Examples show the closest phrase to the top three in up to three cities. "
+            "Verify the actual ranking URL before editing the mapped page. Recheck the same queries next week.",
+            "",
+            "| Target page | Cities | City and phrase pairs | Examples | Suggested edit |",
+            "| --- | ---: | ---: | --- | --- |",
+        ])
+        for r in queue:
+            lines.append(f"| {r['target']}.html | {r['cities']} | {r['observations']} "
+                         f"| {r['examples']} | {r['action']} |")
+    elif measured:
+        lines.append("No current observations in positions 4–10. Unmeasured targets remain unknown.")
+    else:
+        lines.append("No current observations. Import city rankings before choosing pages to revise.")
+    lines.extend([
+        "",
+        "## City results",
+        "",
         "| City | Measured | Top 3 | Lower | Unranked | Stale | Missing | Goal |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-    ]
+    ])
     for s in summaries:
         lines.append(
             f"| {s['city']}, {s['state']} | {s['measured']}/{s['targets']} | {s['top3']} "
@@ -136,6 +200,10 @@ def report(args):
     args.output.mkdir(parents=True, exist_ok=True)
     write_csv(args.output / "ranking-targets.csv", targets)
     write_csv(args.output / "rankings.csv", summaries)
+    write_csv(args.output / "editorial-priorities.csv", queue,
+              ["target", "cities", "observations", "best_position", "examples", "action"])
+    (args.output / "priorities.json").write_text(
+        json.dumps([r["target"] for r in queue], indent=2) + "\n", encoding="utf-8")
     (args.output / "rankings.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[3:6]))
 

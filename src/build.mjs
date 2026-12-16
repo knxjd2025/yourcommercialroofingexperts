@@ -1,4 +1,4 @@
-import {createPlanning,citySearch,publishedExamples} from './planning.mjs'
+import {createPlanning,citySearch,publishedExamples,taskSearch} from './planning.mjs'
 import {titles,summaries} from './search.mjs'
 import {posts,createBlog} from './blog.mjs'
 import {quoteTool,contact} from './quote-tool.mjs'
@@ -29,10 +29,20 @@ const footer=`<footer><div class="wrap row"><strong>${site}</strong>${link('roof
 <dialog aria-labelledby="title"><button id="close" aria-label="Close">${icon('x')}</button><div id="body"></div></dialog>`
 const help=`<section class="help"><div class="wrap row"><div><div class="label">Free contractor assistance</div><h2>Need a commercial roofer?</h2><p>Ask for a personal introduction or a second opinion. Allow up to 72 hours for a response. We earn nothing from referrals.</p></div><a class="btn primary" href="find-a-contractor.html">Get free help ${icon('arrow-right')}</a></div></section>`
 const urls=new Set()
+function exampleBlock(slug){
+  const example=publishedExamples.get(slug)
+  if(!example)return ''
+  return `<section class="field-note owner-task" id="owner-example"><div class="label">In practice</div><h2>${esc(example.title)}</h2>${example.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}</section>`
+}
 function page(id,title,description,content,type='WebPage',parent,datePublished){
   const url=id==='index'?base:base+id+'.html'
   if(urls.has(url)) throw Error('Duplicate page '+id)
   urls.add(url)
+  if(type!=='Article' && publishedExamples.has(id)){
+    const resource=`<div class="wrap prose">${exampleBlock(id)}</div>`
+    if(type==='BlogPosting')content=content.replace('<section class="wrap next-post">',resource+'<section class="wrap next-post">')
+    else content+=resource
+  }
   const org={'@type':'Organization',name:site,url:base}
   const cover=base+(art[id]?.[0]||content.match(/<img src="((?:rain|quotes|roof)\.webp)"/)?.[1]||'roof.webp')
   const searchTitle=titles[id]||title
@@ -106,13 +116,12 @@ const references={
 for(const [slug,t,title,walk,parts,intro] of articles){
  const desc=intro||parts[0][1]
  const ref=references[slug]
- const example=publishedExamples.get(slug)
  const related=[...group(t),...articles].filter((a,i,all)=>a[0]!==slug&&all.indexOf(a)===i).slice(0,3)
  page(slug,title,desc,heading(title,intro||(walk?'Use this checklist with your facilities team. Progress stays in this tab.':'A practical guide for commercial building owners and property managers.'),topics[t])+`
  <div class="wrap reading"><article data-slug="${slug}">
  ${art[slug]?figure(slug):""}
  ${parts.map(([name,text],i)=>`<section><h2>${walk?`<label><input type="checkbox" data-step="${i}"> ${i+1}. ${esc(name)}</label>`:esc(name)}</h2><p>${esc(text)}</p></section>`).join('')}
- ${example?`<section class="field-note owner-task"><div class="label">In practice</div><h2>${esc(example.title)}</h2>${example.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}</section>`:''}
+ ${exampleBlock(slug)}
  ${slug==='compare-bids'?'<p><a href="compare-quotes.html">Compare two quotes and flag missing work →</a></p>'+worksheet:''}
  ${posts.some(p=>p.related.includes(slug))?`<div class="more"><h3>From the FAQ blog</h3>${posts.filter(p=>p.related.includes(slug)).slice(0,3).map(p=>link(p.id,p.title)).join('')}</div>`:''}
  ${ref?`<p>Further reading · <a href="${ref[0]}">${ref[1]} ↗</a></p>`:''}
@@ -120,13 +129,18 @@ for(const [slug,t,title,walk,parts,intro] of articles){
  </article><aside><div class="label">Guide tools</div><button class="btn" id="save">Save guide</button><button class="btn" id="print">${icon('printer')}Print ${walk?'checklist':'guide'}</button>${link('roof-planner','Plan service by city →')}${slug==='verify-commercial-roofer'?link('roofing-rfp','Prepare a bid request →'):link('verify-commercial-roofer','Check a contractor’s credentials →')}${link('find-a-contractor','Find a contractor →')}</aside></div>
  <div class="library">${section('Related guides',related)}</div>`,'Article',topics[t])
 }
-write('search-index.js','window.roofSearch = '+JSON.stringify(articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})).concat(citySearch,[{id:'roof-planner',title:'Commercial roof maintenance by city',topic:'City planner',text:'local roof service planning precipitation'},{id:'maintenance-calendar',title:'Four-week maintenance calendar',topic:'Planning',text:'owner weekly planner'}],posts.map(p=>({id:p.id,title:p.title,topic:'FAQ · '+p.category,text:p.summary+' '+p.sections.flat().join(' ')})),[{id:'compare-quotes',title:compareTitle,topic:'Free tool',text:comparison+' second opinion estimates contractor price comparison'},{id:'find-a-contractor',title:'Find a local commercial roofer',topic:'Free assistance',text:'commercial roofing contractors near me introduction second opinion request'}]))+';\n')
+const searchIndex=articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})).concat(citySearch,[{id:'roof-planner',title:'Commercial roof maintenance by city',topic:'City planner',text:'local roof service planning precipitation'},{id:'maintenance-calendar',title:'Four-week maintenance calendar',topic:'Planning',text:'owner weekly planner '+taskSearch}],posts.map(p=>({id:p.id,title:p.title,topic:'FAQ · '+p.category,text:p.summary+' '+p.sections.flat().join(' ')})),[{id:'compare-quotes',title:compareTitle,topic:'Free tool',text:comparison+' second opinion estimates contractor price comparison'},{id:'find-a-contractor',title:'Find a local commercial roofer',topic:'Free assistance',text:'commercial roofing contractors near me introduction second opinion request'}])
+for(const entry of searchIndex){
+  const example=publishedExamples.get(entry.id)
+  if(example)entry.text+=' '+[example.title,...example.paragraphs].join(' ')
+}
+write('search-index.js','window.roofSearch = '+JSON.stringify(searchIndex)+';\n')
 const contractorTitle='Find a commercial roofing contractor'
 const contractorIntro='Need a commercial roofer near your building? We offer free introductions and help arranging a second opinion. We receive no commissions or referral fees.'
 page('find-a-contractor',contractorTitle,contractorIntro,heading(contractorTitle,contractorIntro,null,'roof')+`
 <div class="wrap options">${contact()}${contact(true)}</div>
 <div class="wrap prose"><h2>Prefer to search yourself?</h2><p>Start with the building’s city or ZIP code. Use the ${link('roof-planner','local roof planner')} to check service timing and prepare questions for the first call.</p>
-<p>Start with ${link('commercial-roofers-near-me','how to find a qualified local roofer')}. For more resources, visit ${directory}. That sister site discloses compensation for qualified assessment introductions in its <a href="https://localcommercialroofing.org/about/">funding policy</a>. This site receives no referral payment. We never forward quote details to that service.</p>
+<p>Read ${link('commercial-roofers-near-me','how to find a qualified local roofer')}. For more resources, visit ${directory}. That sister site discloses compensation for qualified assessment introductions in its <a href="https://localcommercialroofing.org/about/">funding policy</a>. This site receives no referral payment. We never forward quote details to that service.</p>
 <h2>How introductions work</h2>
 <h3>What information will I need?</h3><p>Have your city, state, ZIP code, building type and a short description of the work ready. Wait to share access codes, tenant information or sensitive building records.</p>
 <h3>How do you choose a contractor?</h3><p>We only introduce companies that serve the project area and meet applicable state requirements for the work. Requirements vary by location and scope. If we cannot verify a suitable match, we won’t make an introduction. You choose who to hire.</p>

@@ -4,6 +4,8 @@ import argparse
 from collections import Counter, defaultdict, deque
 from html.parser import HTMLParser
 import json
+import os
+import sys
 from pathlib import Path
 import re
 import time
@@ -18,7 +20,8 @@ BASE = "https://knxjd2025.github.io/yourcommercialroofingexperts/"
 # An explicit host list prevents links in downloaded HTML from directing the
 # audit to private services. The two dialog routes are handled by app.js.
 SOURCES = {"www.energy.gov", "www.epa.gov", "www.osha.gov", "www.ready.gov",
-           "www.sba.gov", "www.weather.gov", "www.usa.gov", "sam.gov"}
+           "www.sba.gov", "www.weather.gov", "www.usa.gov", "sam.gov", "www.ncei.noaa.gov"}
+ON_DEMAND = ("search-index.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs")
 DIALOGS = {"search", "saved"}
 MAX_REQUESTS = 620  # City and state pages, guides and shared assets.
 MAX_EXTERNAL = 25
@@ -94,7 +97,7 @@ def fetch(url, external=False):
             if len(data) > MAX_SIZE:
                 raise ValueError("response over size limit")
             headers = ",".join(response.headers.get_all("X-Robots-Tag", []))
-            return data, headers
+            return data, headers, response.headers.get_content_type()
     except HTTPError as exc:
         raise ValueError(f"HTTP {exc.code}") from exc
     except (OSError, URLError) as exc:
@@ -139,7 +142,14 @@ class Audit:
                 if self.requests >= MAX_REQUESTS:
                     raise ValueError("request limit exceeded")
                 self.requests += 1
-                data, headers = fetch(BASE if name == "index.html" else BASE + name)
+                url = BASE if name == "index.html" else BASE + name
+                data, headers, mime = fetch(url)
+                if data != expected:
+                    # Distinguish deployment propagation from persistent mismatches.
+                    self.requests += 1
+                    data, headers, mime = fetch(url + "?audit=" + str(int(time.time())))
+                if name.endswith((".js", ".mjs")) and mime not in ("text/javascript", "application/javascript"):
+                    self.errors["Non-JavaScript content type"].add(name)
                 if name in self.pages and re.search(r"\b(noindex|none)\b", headers, re.I):
                     self.errors["X-Robots-Tag excludes page"].add(name)
                 if data != expected:
@@ -251,6 +261,8 @@ class Audit:
     def run(self):
         if "index.html" not in self.pages:
             self.errors["Missing homepage"].add("index.html")
+        for name in ON_DEMAND:
+            self.read(name)
         xml = self.read("sitemap.xml")
         if not xml:
             return
@@ -321,6 +333,10 @@ class Audit:
             for reason, affected in sorted(issues.items()):
                 sample = ", ".join(sorted(affected)[:4])
                 print(f"- {reason} ({len(affected)}) — {sample}{' …' if len(affected)>4 else ''}")
+                if os.getenv("GITHUB_ACTIONS") == "true":
+                    level = "error" if heading == "Errors" else "warning"
+                    details = (reason + " · " + sample).replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D")
+                    print(f"::{level}::{details}", file=sys.stderr)
             if not issues:
                 print("None.")
 
@@ -334,4 +350,8 @@ if __name__ == "__main__":
     audit = Audit(args.live is not None)
     audit.run()
     audit.report()
+    if os.getenv("GITHUB_ACTIONS") == "true" and audit.live:
+        print(f"::notice::Live audit checked {audit.requests} requests on the site and "
+              f"{audit.checked} source links. {len(audit.depth)} pages reachable. "
+              f"{len(audit.errors)} error groups, {len(audit.warnings)} warning groups.", file=sys.stderr)
     raise SystemExit(1 if audit.errors else 0)

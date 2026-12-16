@@ -7,16 +7,17 @@ site=https://knxjd2025.github.io/yourcommercialroofingexperts/
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 case "${1:-}" in
+measure)
+  python3 scripts/measure.py
+  sed '/^## City results/,$d' .reports/rankings.md >> "$summary"
+  ;;
 build)
-  # Stable for the entire UTC week. Reruns never accelerate the queue.
-  node --input-type=module <<'JS'
-import {writeFileSync} from 'node:fs'
-const day=new Date()
-day.setUTCDate(day.getUTCDate() - ((day.getUTCDay()+6)%7))
-const monday=day.toISOString().slice(0,10)
-writeFileSync('src/edition.json', JSON.stringify({monday})+'\n')
-JS
+  if [[ ${GITHUB_ACTIONS:-} != true ]]; then bash scripts/weekly.sh measure; fi
+  node scripts/advance.mjs
+  cat .reports/releases.md >> "$summary"
   node src/build.mjs
+  node tests/releases.mjs
+  python3 tests/measure.py
   python3 tests/site.py
   python3 tests/rankings.py
   python3 tests/search_console.py
@@ -76,13 +77,11 @@ publish)
   echo "Published Pages revision $target" >> "$summary"
   ;;
 report)
-  args=()
-  if [[ -f research/observations.csv ]]; then args=(--input research/observations.csv); fi
-  python3 scripts/rankings.py "${args[@]}"
-  head -n 8 .reports/rankings.md >> "$summary"
   failed=0
+  if [[ -f .reports/feed-failure.md ]]; then failed=1; fi
   python3 scripts/search_console.py >.reports/search-console.md || failed=1
   cat .reports/search-console.md >> "$summary"
+  if grep -q '^Skipped' .reports/search-console.md; then echo '::notice::Search Console is not connected.'; fi
   # Anchor to a specific Monday to avoid calendar month and ISO-year resets.
   days=$(( ($(date -u +%s) - $(date -ud 2026-12-14 +%s)) / 86400 ))
   if [[ ${FULL_AUDIT:-} == true ]] || (( days / 7 % 2 == 0 )); then
@@ -90,5 +89,5 @@ report)
   fi
   exit "$failed"
   ;;
-*) echo 'Use build, browser, publish or report'; exit 2 ;;
+*) echo 'Use measure, build, browser, publish or report'; exit 2 ;;
 esac

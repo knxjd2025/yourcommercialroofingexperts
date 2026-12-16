@@ -49,7 +49,34 @@ if(slug){
   })
 }
 function cards(list){
-  return list.map(({id,title,topic})=>`<a class="item" href="${id}.html"><small>${topic}</small>${title}</a>`).join('')
+  return list.map(({id,title,topic,anchor})=>`<a class="item" href="${id}.html${anchor?'#'+anchor:''}"><small>${topic}</small>${title}</a>`).join('')
+}
+function normalizeQuery(value){
+  return value.toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+}
+function makeSearch(guides){
+  const entries=guides.map(item=>({item,text:normalizeQuery([item.title,item.topic,item.text].join(' '))}))
+  const cities=guides.flatMap(({id,topic,cities=[]})=>cities.map(({label,state,anchor})=>{
+    const [name,code]=label.split(', ')
+    return {
+      item:{id,topic,anchor,title:label+' · Plan a roof inspection'},
+      name:normalizeQuery(name),states:[code.toLowerCase(),normalizeQuery(state)]
+    }
+  }))
+  return value=>{
+    const query=' '+normalizeQuery(value)+' '
+    // Match whole place names. A state after the city resolves names like Portland.
+    const places=cities.filter(city=>query.includes(' '+city.name+' '))
+    const specific=places.filter(city=>city.states.some(st=>query.includes(' '+city.name+' '+st+' ')))
+    // Prefer the complete place in "North Las Vegas, NV" over "Las Vegas, NV".
+    const candidates=specific.length?specific:places
+    const results=candidates.filter(place=>!candidates.some(other=>
+      other.name!==place.name && (' '+other.name+' ').includes(' '+place.name+' ')
+    ))
+    const words=query.trim().split(' ')
+    const matches=entries.filter(({text})=>words.every(w=>text.includes(w)))
+    return [...results,...matches].map(result=>result.item)
+  }
 }
 let searchReady
 function loadIndex(){
@@ -89,11 +116,11 @@ async function render(){
   if(!['search','saved'].includes(id)){dialog.close();return}
   panel.innerHTML=`<h2 id="title">${id==='saved'?'Saved guides':'Search guides'}</h2>`
   if(id==='search'){
-    panel.innerHTML+='<input type="search" autofocus aria-label="Search guides" placeholder="Try hail, warehouse or TPO"><span class="visually-hidden" role="status"></span><div id="results"></div>'
+    panel.innerHTML+='<input type="search" autofocus aria-label="Search guides" placeholder="Try a city, hail, warehouse or TPO"><span class="visually-hidden" role="status"></span><div id="results"></div>'
     const input=$('#body input')
+    const search=makeSearch(guides)
     input.oninput=()=>{
-      const words=input.value.trim().toLowerCase().split(/\s+/)
-      const matches=guides.filter(a=>words.every(w=>[a.title,a.topic,a.text].join(' ').toLowerCase().includes(w)))
+      const matches=search(input.value)
       panel.querySelector('[role=status]').textContent=matches.length+' '+(matches.length===1?'result':'results')
       $('#results').innerHTML=cards(matches)||'<p>No guides found. Try another term.</p>'
     }
