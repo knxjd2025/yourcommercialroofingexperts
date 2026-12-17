@@ -1,0 +1,32 @@
+{
+  "index": {
+    "label": "Free owner guides",
+    "lines": ["Commercial roofing,", "made simple."],
+    "image": "roof",
+    "alt": "Illustration of a commercial building with a low-slope roof. Free guides for commercial property owners and managers."
+  },
+  "compare-bids": {
+    "label": "Free printable worksheet",
+    "lines": ["Compare three", "commercial", "roof bids."],
+    "image": "quotes",
+    "alt": "Two illustrated proposals and a calculator. Compare three commercial roof bids with the free printable worksheet."
+  },
+  "commercial-roof-inspection-report": {
+    "label": "Inspection checklist",
+    "lines": ["What belongs in", "a roof inspection", "report?"],
+    "image": "naip-432",
+    "alt": "USDA aerial view of a commercial property with several roof sections. What belongs in a roof inspection report?"
+  },
+  "roof-maintenance-contract": {
+    "label": "Service contracts",
+    "lines": ["How often does", "your roof need", "service?"],
+    "image": "rain",
+    "alt": "Illustration of water collecting near rooftop equipment. How often does a commercial roof need service?"
+  },
+  "compare-quotes": {
+    "label": "Free quote comparison",
+    "lines": ["Two roof quotes.", "What does each", "price cover?"],
+    "image": "quotes",
+    "alt": "Illustrated roofing proposals. Check what each price covers using the free two-quote comparison tool."
+  }
+}

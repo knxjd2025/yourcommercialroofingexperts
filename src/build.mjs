@@ -1,3 +1,4 @@
+import {shareTools} from './share.mjs'
 import {createBrief} from './brief.mjs'
 import {briefFeed} from './brief-feed.mjs'
 import {createPlanning,citySearch,publishedExamples,taskSearch} from './planning.mjs'
@@ -12,6 +13,7 @@ const base = process.env.SITE_URL || 'https://knxjd2025.github.io/yourcommercial
 if(!base.endsWith('/') || !base.startsWith('https://')) throw Error('Use an HTTPS site URL ending in /')
 const issues=JSON.parse(readFileSync('src/brief-issued.json','utf8'))
 const briefConfig=JSON.parse(readFileSync('src/brief-settings.json','utf8'))
+const socialCards=JSON.parse(readFileSync('src/social-cards.json','utf8'))
 const activeBrief=issues.length>0
 const briefIds=new Set(['the-roof-brief', ...issues.map(r=>r.slug)])
 const site='Your Commercial Roofing Experts'
@@ -52,6 +54,9 @@ function page(id,title,description,content,type='WebPage',parent,datePublished){
   if(id==='blog'&&activeBrief) content=content.replace('<div class="wrap jumps">','<div class="wrap jumps">'+link('the-roof-brief','The Roof Brief · Weekly articles and emails →'))
   const org={'@type':'Organization',name:site,url:base}
   const cover=base+(art[id]?.[0]||content.match(/<img src="((?:rain|quotes|roof|naip-422|naip-431|naip-432)\.webp)"/)?.[1]||'roof.webp')
+  const card=socialCards[id]
+  const preview=card?base+'share-'+id+'.jpg':cover
+  const previewAlt=card?.alt||Object.values(art).find(([file])=>base+file===cover)?.[1]||site
   const searchTitle=titles[id]||(briefIds.has(id)&&title.length>65 ? issues.find(r=>r.slug===id).email.subject : title)
   description=summaries[id]||description
   const schema={'@context':'https://schema.org','@graph':[
@@ -66,17 +71,27 @@ function page(id,title,description,content,type='WebPage',parent,datePublished){
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <meta property="og:title" content="${esc(title)}">
+<meta property="og:site_name" content="${esc(site)}">
+<meta property="og:locale" content="en_US">
 <meta property="og:type" content="${['Article','BlogPosting'].includes(type)?'article':'website'}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${cover}">
+<meta property="og:image" content="${preview}">
+<meta property="og:image:alt" content="${esc(previewAlt)}">
+${card?'<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':''}
 <meta property="og:description" content="${esc(description)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${preview}">
+<meta name="twitter:image:alt" content="${esc(previewAlt)}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="owners.css">${activeBrief&&briefIds.has(id)?'<link rel="stylesheet" href="brief.css">':''}${activeBrief&&['index','the-roof-brief','blog'].includes(id)?'<link rel="alternate" type="application/rss+xml" title="The Roof Brief" href="roof-brief.xml">':''}
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="share.css">
+<script defer src="app.js"></script><script defer src="share.js"></script>
 </head>
 <body><a class="skip" href="#main">Skip to content</a>${nav}
-<main id="main">${content}${['find-a-contractor','compare-quotes'].includes(id)?'':help}</main>${footer}
+<main id="main">${content}${['find-a-contractor','compare-quotes'].includes(id)?'':help}${shareTools()}</main>${footer}
 </body></html>\n`)
 }
 const cards=list=>`<div class="grid">${list.map(([id,t,title,walk])=>`<a class="item" href="${id}.html"><small>${esc(topics[t][1])} · ${walk?'Walkthrough':'Guide'}</small>${esc(title)}${icon('arrow-right')}</a>`).join('')}</div>`

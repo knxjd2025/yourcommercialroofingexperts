@@ -1,0 +1,64 @@
+.share-tools {
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.share-tools .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 22px;
+  padding-block: 22px;
+}
+.share-tools h2 {
+  font-size: 26px;
+  letter-spacing: -.035em;
+  margin-bottom: 4px;
+}
+.share-tools p {
+  font-size: 14px;
+  color: #395062;
+  line-height: 1.5;
+}
+.share-intro {padding-block: 8px}
+.share-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+.share-actions button {
+  border: 1px solid #a3b4be;
+  border-radius: 7px;
+  padding: 9px 15px;
+  font-size: 15px;
+  min-height: 44px;
+  gap: 7px;
+}
+.share-actions svg {width: 17px; height: 17px}
+.share-actions [data-share="copy"] {color: white; background: var(--ink); border-color: var(--ink)}
+.share-actions button:hover {border-color: #b44413; background: #fcf7ef}
+.share-actions [data-share="copy"]:hover {background: #285069; border-color: #285069}
+.share-tools [hidden] {display: none}
+.share-feedback {flex-basis: 100%}
+.share-feedback p {text-align: right; color: #245a43; font-weight: 650}
+.share-feedback input {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px;
+  color: var(--ink);
+  border: 1px solid #85929c;
+  border-radius: 5px;
+}
+@media (max-width: 870px) {
+  .share-feedback p {text-align: left}
+}
+@media (max-width: 540px) {
+  .share-tools .wrap {padding-block: 14px}
+  .share-actions {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%}
+  .share-actions button {padding-inline: 6px; font-size: 14px}
+  .share-actions:has([data-share="native"][hidden]) [data-share="copy"] {grid-column: 1 / -1}
+}
+@media print {
+  .share-tools {display: none}
+}
