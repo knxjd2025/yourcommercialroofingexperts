@@ -57,6 +57,7 @@ def basic():
     state,row=schedule()
     assert state=='new' and row['date']=='2026-12-22T08:00:00-05:00'
     assert schedule(issued=[row])[0]=='already staged'
+    denied(lambda:schedule(due+dt.timedelta(hours=2),[row]),'cutoff')
     assert schedule(next_date,[row])[1]['id']=='ycre-weekly-002'
     summer=dt.datetime(2027,7,6,12,tzinfo=dt.timezone.utc)
     assert schedule(summer,config=dict(settings,start='2027-07-06'))[1]['date'].endswith('08:00:00-04:00')

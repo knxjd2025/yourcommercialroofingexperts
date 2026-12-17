@@ -105,10 +105,10 @@ def evaluate(settings, previous, now, payload):
     index = (when.date() - start).days // 7
     number = settings["first"] + index
     key = f"{PREFIX}{number:03d}"
+    require(when.time() < time(9,30), "Missed the article cutoff. No automatic backfill.")
     # Reconcile gh-pages if a previous attempt committed to main but failed to deploy.
     if previous and previous[-1]["id"] == key:
         return "already staged", None
-    require(when.time() < time(9,30), "Missed the article cutoff. No automatic backfill.")
     require(len(previous)+1 == number, "A weekly slot was missed. Reconcile the next date.")
     rows = unpack(payload, settings["queue_sha256"])
     require(index < len(rows), "No fresh issue. Replenish the editorial queue.")

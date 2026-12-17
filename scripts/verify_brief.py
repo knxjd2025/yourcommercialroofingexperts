@@ -39,6 +39,9 @@ def verify(live=False):
     assert item.findtext("title") == note["subject"]
     assert item.findtext("description") == note["preheader"]
     content = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded")
+    assert escape(latest["title"],quote=False).replace('"','&quot;') in content
+    assert content.count(BASE + archive.name) == 1
+    assert 'We earn no referral fees.' in content
     for key in ["opening", "takeaway", "question", "cta"]:
         assert escape(note[key], quote=False).replace('"','&quot;') in content
     assert content.count(article) == 1 and 'href="'+article+'"' in content
