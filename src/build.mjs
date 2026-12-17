@@ -1,3 +1,5 @@
+import {createBrief} from './brief.mjs'
+import {briefFeed} from './brief-feed.mjs'
 import {createPlanning,citySearch,publishedExamples,taskSearch} from './planning.mjs'
 import {titles,summaries} from './search.mjs'
 import {posts,createBlog} from './blog.mjs'
@@ -8,6 +10,10 @@ import {topics, articles, descriptions} from './guides.mjs'
 
 const base = process.env.SITE_URL || 'https://knxjd2025.github.io/yourcommercialroofingexperts/'
 if(!base.endsWith('/') || !base.startsWith('https://')) throw Error('Use an HTTPS site URL ending in /')
+const issues=JSON.parse(readFileSync('src/brief-issued.json','utf8'))
+const briefConfig=JSON.parse(readFileSync('src/brief-settings.json','utf8'))
+const activeBrief=issues.length>0
+const briefIds=new Set(['the-roof-brief', ...issues.map(r=>r.slug)])
 const site='Your Commercial Roofing Experts'
 const write=(file,text)=>writeFileSync('public/'+file,text.replace(/[ \t]+$/gm,''))
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
@@ -18,7 +24,7 @@ const nav=`<header><div class="wrap bar">
 <a class="brand" href="./"><img src="mark.svg" width="50" height="48" alt="">Your Commercial<br>Roofing Experts</a>
 <nav id="nav">
 <details><summary>Guides ${icon('chevron-down')}</summary><div class="dropdown" id="guides">
-${link('guides','All guides')}${link('walkthroughs','Walkthroughs')}${link('roof-planner','Plan by city')}${link('maintenance-calendar','Four-week planner')}${topics.map(([id,name])=>link(id,name)).join('')}</div></details>
+${link('guides','All guides')}${link('walkthroughs','Walkthroughs')}${activeBrief?link('the-roof-brief','The Roof Brief'):''}${link('roof-planner','Plan by city')}${link('maintenance-calendar','Four-week planner')}${topics.map(([id,name])=>link(id,name)).join('')}</div></details>
 ${link('blog','FAQ blog')}${link('compare-quotes','Compare quotes')}${link('find-a-contractor','Find a contractor')}
 </nav>
 <div class="tools"><a href="#search" aria-label="Search guides">${icon('search')}</a>
@@ -43,9 +49,10 @@ function page(id,title,description,content,type='WebPage',parent,datePublished){
     if(type==='BlogPosting')content=content.replace('<section class="wrap next-post">',resource+'<section class="wrap next-post">')
     else content+=resource
   }
+  if(id==='blog'&&activeBrief) content=content.replace('<div class="wrap jumps">','<div class="wrap jumps">'+link('the-roof-brief','The Roof Brief · Weekly articles and emails →'))
   const org={'@type':'Organization',name:site,url:base}
-  const cover=base+(art[id]?.[0]||content.match(/<img src="((?:rain|quotes|roof)\.webp)"/)?.[1]||'roof.webp')
-  const searchTitle=titles[id]||title
+  const cover=base+(art[id]?.[0]||content.match(/<img src="((?:rain|quotes|roof|naip-422|naip-431|naip-432)\.webp)"/)?.[1]||'roof.webp')
+  const searchTitle=titles[id]||(briefIds.has(id)&&title.length>65 ? issues.find(r=>r.slug===id).email.subject : title)
   description=summaries[id]||description
   const schema={'@context':'https://schema.org','@graph':[
     {'@type':type,name:title,headline:title,description,url,inLanguage:'en-US',publisher:org,...(type==='BlogPosting'?{datePublished,mainEntityOfPage:url}:{}),...(['Article','BlogPosting'].includes(type)?{author:org,image:cover}:{})},
@@ -65,7 +72,7 @@ function page(id,title,description,content,type='WebPage',parent,datePublished){
 <meta property="og:description" content="${esc(description)}">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="owners.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="owners.css">${activeBrief&&briefIds.has(id)?'<link rel="stylesheet" href="brief.css">':''}${activeBrief&&['index','the-roof-brief','blog'].includes(id)?'<link rel="alternate" type="application/rss+xml" title="The Roof Brief" href="roof-brief.xml">':''}
 <script defer src="app.js"></script>
 </head>
 <body><a class="skip" href="#main">Skip to content</a>${nav}
@@ -74,6 +81,11 @@ function page(id,title,description,content,type='WebPage',parent,datePublished){
 }
 const cards=list=>`<div class="grid">${list.map(([id,t,title,walk])=>`<a class="item" href="${id}.html"><small>${esc(topics[t][1])} · ${walk?'Walkthrough':'Guide'}</small>${esc(title)}${icon('arrow-right')}</a>`).join('')}</div>`
 const heading=(title,intro,category,illustration)=>`<div class="intro${illustration?' illustrated':''}"><div class="wrap"><div class="crumb"><a href="./">Home</a> / ${category?link(...category):esc(title)}</div><h1>${esc(title)}</h1><p>${esc(intro)}</p></div>${illustration?`<img src="${illustration}.webp" alt="">`:''}</div>`
+const briefIndex=createBrief({page,heading,link,esc,issues,signup:briefConfig.signup,base})
+if(activeBrief){
+  write('brief.css',readFileSync('src/brief.css','utf8'))
+  write('roof-brief.xml',briefFeed(issues.at(-1),base))
+}
 createBlog({page,heading,link,esc,articles,icon})
 createPlanning({page,heading,link,esc,articles,posts,icon})
 const compareTitle='Compare commercial roofing quotes'
@@ -84,7 +96,7 @@ const section=(name,list)=>`<section class="wrap block"><h2>${name}</h2>${cards(
 const hero=readFileSync('src/hero.html','utf8').replace('<i data-icon="arrow-right"></i>',icon('arrow-right'))
 page('index','Commercial roofing guides for property owners and managers','Free commercial roofing guides for U.S. owners and managers. Plan maintenance, compare roof systems and bids, and get help finding a commercial roofer.',hero+`
 <div class="quick"><div class="wrap"><a href="commercial-roofers-near-me.html">${icon('search')} How to choose a roofer</a><a href="compare-quotes.html">${icon('calculator')} Compare two quotes</a><a href="blog.html">${icon('book-open')} ${posts.length} owner questions</a></div></div>
-<section class="wrap topics"><div class="row"><h2>Explore by topic</h2><a href="guides.html">View all guides ${icon('arrow-right')}</a></div>
+${activeBrief?`<section class="wrap block"><div class="label">The Roof Brief · Weekly articles</div><h2>${link(issues.at(-1).slug,issues.at(-1).title)}</h2>${link('the-roof-brief','Explore the newsletter →')}</section>`:''}<section class="wrap topics"><div class="row"><h2>Explore by topic</h2><a href="guides.html">View all guides ${icon('arrow-right')}</a></div>
 <div id="topics">${topics.slice(0,6).map(([id,name,symbol])=>`<a class="tile" href="${id}.html">${icon(symbol)}${esc(name)}</a>`).join('')}</div></section>
 <div class="library">${section('Start with a roofing decision',articles.slice(0,3))}</div>
 <section class="wrap block photos"><div class="row"><h2>Roof planning from above</h2>${link('image-credits','Image credits')}</div>
@@ -130,6 +142,7 @@ for(const [slug,t,title,walk,parts,intro] of articles){
  <div class="library">${section('Related guides',related)}</div>`,'Article',topics[t])
 }
 const searchIndex=articles.map(([id,t,title,walk,parts,intro])=>({id,title,topic:topics[t][1],text:[intro,...parts.flat(),walk?'walkthrough checklist':''].join(' ')})).concat(citySearch,[{id:'roof-planner',title:'Commercial roof maintenance by city',topic:'City planner',text:'local roof service planning precipitation'},{id:'maintenance-calendar',title:'Four-week maintenance calendar',topic:'Planning',text:'owner weekly planner '+taskSearch}],posts.map(p=>({id:p.id,title:p.title,topic:'FAQ · '+p.category,text:p.summary+' '+p.sections.flat().join(' ')})),[{id:'compare-quotes',title:compareTitle,topic:'Free tool',text:comparison+' second opinion estimates contractor price comparison'},{id:'find-a-contractor',title:'Find a local commercial roofer',topic:'Free assistance',text:'commercial roofing contractors near me introduction second opinion request'}])
+searchIndex.push(...briefIndex)
 for(const entry of searchIndex){
   const example=publishedExamples.get(entry.id)
   if(example)entry.text+=' '+[example.title,...example.paragraphs].join(' ')
@@ -151,7 +164,7 @@ page('about','About Your Commercial Roofing Experts','Our purpose, editorial app
 <h2>How to use our guidance</h2><p>National guidance has limits. Check the rules adopted at the project address, the written warranty and the site-specific assessment. We link to relevant government resources where available. Budget examples are illustrative and prices depend on local bids.</p>
 <h2>Free introductions</h2><p>We do not earn money from introductions. You can ${link('find-a-contractor','find a contractor')} independently or ask for a personal connection by email.</p>
 <p>We use the same comparison rules for each proposal. Companies cannot pay for a ranking. If another roofer may bid on the work, ask about that interest before accepting their advice. For an evaluation separate from the sale, consider hiring an independent consultant who will not bid.</p>
-<h2>Your privacy</h2><p>Quotes are processed in your browser. The comparison does not upload files. Selecting an email link opens a draft to info@kynexpro.com. If you send a request, we use the details to respond and ask before sharing them with a potential match. Omit sensitive tenant records and access codes.</p><p>Search runs in your browser. Saved guides stay in browser storage and checklist answers stay in this tab. Clear site data to remove them. Our hosting provider may log visits. External services have their own privacy policies.</p></div>`,'AboutPage')
+<h2>Your privacy</h2><p>Quotes are processed in your browser. The comparison does not upload files. Selecting an email link opens a draft to info@kynexpro.com. If you send a request, we use the details to respond and ask before sharing them with a potential match. Omit sensitive tenant records and access codes.</p><p>Search runs in your browser. Saved guides stay in browser storage and checklist answers stay in this tab. Clear site data to remove them. Our hosting provider may log visits. External services have their own privacy policies.</p>${activeBrief?`<h3 id="newsletter-privacy">The Roof Brief</h3><p>When you sign up through Kynex Pro, we use your email address and a record of your consent to confirm your subscription and deliver one weekly email. Contractor requests are separate. We do not share the subscriber list with roofers. To leave, use the unsubscribe link in any issue. We keep an opt-out record so we can honor your choice.</p>`:''}</div>`,'AboutPage')
 page('image-credits','Roof photography and illustration credits','Sources and reuse terms for our commercial roofing photography, drone scans and AI illustrations.',heading('Image credits','The drawings of the roof, rainy skyline and two quotes are AI illustrations. The aerial photos are real USDA imagery. Drone reconstructions combine photographs into a 3D view.')+`
 <div class="wrap prose"><p>Homepage thumbnails use cropped views. The photographs below show the full frames. The <a href="https://github.com/Matt1Up/drone-building-scans-dataset">Drone Building Scans dataset</a> is by Matthew Guertin, 2026. No source endorses this site.</p>
 ${Object.keys(art).map(id=>`<h2>${link(id,articles.find(a=>a[0]===id)?.[2]||compareTitle)}</h2>${figure(id,"lazy")}`).join('')}</div>`)

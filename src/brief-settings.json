@@ -1,0 +1,16 @@
+{
+  "enabled": false,
+  "start": "2026-12-22",
+  "first": 1,
+  "signup": "",
+  "draft_release": 485767226,
+  "queue_sha256": "8e6e11da53d4f93f978593c22af25bdcdb1c0f4c0d2c057cba234fe8a2086061",
+  "checks": {
+    "sender": false,
+    "opt_in": false,
+    "suppression": false,
+    "test_delivery": false,
+    "unsubscribe": false,
+    "rss_skip_unchanged": false
+  }
+}

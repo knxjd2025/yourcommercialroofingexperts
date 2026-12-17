@@ -1,0 +1,100 @@
+name: The Roof Brief
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/roof-brief.yml', 'scripts/brief.py', 'scripts/verify_brief.py', 'tests/brief_release.py', 'src/brief*']
+  schedule:
+    # 08:00 in New York falls at 12:00 or 13:00 UTC. The script checks the local clock.
+    - cron: '0 12,13 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: weekly-owner-resources
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      ready: ${{ steps.readiness.outputs.ready }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Test releases without private content
+        run: |
+          python3 -B tests/brief_release.py
+          node src/build.mjs
+          python3 tests/site.py
+          python3 scripts/audit.py
+          python3 scripts/verify_brief.py
+          git diff --exit-code -- public
+      - name: Check Kynex release switch
+        id: readiness
+        run: |
+          if python3 -c 'import json,sys;sys.exit(json.load(open("src/brief-settings.json"))["enabled"] is not True)'; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::The Roof Brief is on hold pending Kynex verification. No publication or delivery.'
+          fi
+  verify-draft:
+    # Only writers can read unpublished GitHub releases. No updates or deployment here.
+    needs: checks
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check private draft integrity without printing copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/brief.py verify
+  release:
+    needs: [checks, verify-draft]
+    if: github.event_name != 'push' && needs.checks.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Stage only the current Tuesday issue
+        id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/brief.py stage
+      - name: Validate article and RSS
+        if: steps.stage.outputs.deploy == 'true'
+        run: |
+          node src/build.mjs
+          python3 tests/site.py
+          python3 scripts/audit.py
+          python3 scripts/verify_brief.py
+          bash scripts/weekly.sh browser
+      - name: Publish the checked article and verify the live feed
+        if: steps.stage.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- src/brief-issued.json
+          bash scripts/weekly.sh publish
+          python3 scripts/verify_brief.py --live
