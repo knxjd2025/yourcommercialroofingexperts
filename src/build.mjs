@@ -22,6 +22,19 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','
 const icon=name=>`<svg aria-hidden="true"><use href="icons.svg#${name}"/></svg>`
 const link=(id,text)=>`<a href="${id}.html">${esc(text)}</a>`
 const directory='<a href="https://localcommercialroofing.org/">Local Commercial Roofing ↗</a>'
+// Set only after confirming each public URL belongs to this organization.
+const verifiedPages = { LinkedIn: '', Facebook: 'https://www.facebook.com/profile.php?id=61597542220123' }
+const pageFormats = {
+  LinkedIn: /^https:\/\/www\.linkedin\.com\/company\/[a-z0-9][a-z0-9-]*\/?$/i,
+  Facebook: /^https:\/\/www\.facebook\.com\/(?:profile\.php\?id=\d+|[a-z0-9][a-z0-9.]*\/?)$/i
+}
+const profiles = Object.entries(verifiedPages).filter(([,url]) => url !== '')
+for (const [name,url] of profiles) {
+  if (!pageFormats[name].test(url)) throw Error('Invalid public page URL for '+name)
+}
+const sameAs = profiles.map(([,url]) => url)
+const socialLinks = profiles.map(([name,url]) =>
+  `<a rel="me noreferrer" href="${esc(url)}">${name} ↗</a>`).join('')
 const nav=`<header><div class="wrap bar">
 <a class="brand" href="./"><img src="mark.svg" width="50" height="48" alt="">Your Commercial<br>Roofing Experts</a>
 <nav id="nav">
@@ -33,7 +46,7 @@ ${link('blog','FAQ blog')}${link('compare-quotes','Compare quotes')}${link('find
 <a class="saved" href="#saved" aria-label="Saved guides">${icon('bookmark')}<span>Saved</span></a>
 <button id="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false">${icon('menu')}</button></div>
 </div></header>`
-const footer=`<footer><div class="wrap row"><strong>${site}</strong>${link('roof-planner','City planner')}${link('about','About & editorial policy')}${link('image-credits','Image credits')}${directory}<a href="https://theroofingmanual.com/">Homeowner guides ↗</a><a href="https://the-roofers-edge.com/">For roofers ↗</a></div></footer>
+const footer=`<footer><div class="wrap row"><strong>${site}</strong>${link('roof-planner','City planner')}${link('about','About & editorial policy')}${link('image-credits','Image credits')}${directory}<a href="https://theroofingmanual.com/">Homeowner guides ↗</a><a href="https://the-roofers-edge.com/">For roofers ↗</a>${socialLinks}</div></footer>
 <dialog aria-labelledby="title"><button id="close" aria-label="Close">${icon('x')}</button><div id="body"></div></dialog>`
 const help=`<section class="help"><div class="wrap row"><div><div class="label">Free contractor assistance</div><h2>Need a commercial roofer?</h2><p>Ask for a personal introduction or a second opinion. Allow up to 72 hours for a response. We earn nothing from referrals.</p></div><a class="btn primary" href="find-a-contractor.html">Get free help ${icon('arrow-right')}</a></div></section>`
 const urls=new Set()
@@ -53,6 +66,7 @@ function page(id,title,description,content,type='WebPage',parent,datePublished){
   }
   if(id==='blog'&&activeBrief) content=content.replace('<div class="wrap jumps">','<div class="wrap jumps">'+link('the-roof-brief','The Roof Brief · Weekly articles and emails →'))
   const org={'@type':'Organization',name:site,url:base}
+  if (sameAs.length) org.sameAs = sameAs
   const cover=base+(art[id]?.[0]||content.match(/<img src="((?:rain|quotes|roof|naip-422|naip-431|naip-432)\.webp)"/)?.[1]||'roof.webp')
   const card=socialCards[id]
   const preview=card?base+'share-'+id+'.jpg':cover
